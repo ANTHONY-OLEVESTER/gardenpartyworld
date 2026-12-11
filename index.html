@@ -281,23 +281,15 @@ window.attachEvent("onload", correctPNG);
 </div>	
 <div id="disableScrollingInThisWindow"></div>
 
-<!-- Recreation: the original Flash loader (Holder.swf, the real 1,260-byte
-     loader) is played with Ruffle; the client it tried to load (WowGarden.swf)
-     was never archived, so clicking the player enters the recreation. -->
-<script src="https://unpkg.com/@ruffle-rs/ruffle@latest/dist/ruffle.min.js"></script>
+<!-- Recreation: the game box. The original played the game client here (Holder.swf loading WowGarden.swf, which was never
+     archived), so the box now holds the recreation itself, the same page as play/. -->
 <script>
 window.openFlashObject = function(){};
 window.openGameBox = function(){};
 window.openRegistrationBox = function(){};
 window.addEventListener('DOMContentLoaded', function(){
-  var fc = document.getElementById('flashContent');
-  if (!fc || !window.RufflePlayer) return;
-  var p = RufflePlayer.newest().createPlayer();
-  p.style.width = '790px'; p.style.height = '510px';
-  var a = document.createElement('a');
-  a.href = 'play/'; a.title = 'Play the Garden Party World recreation';
-  a.appendChild(p); fc.innerHTML = ''; fc.appendChild(a);
-  p.load('site-assets/Game2/Holder.swf');
+  var fc = document.getElementById('flashContent'); if (!fc) return;
+  fc.innerHTML = '<iframe src="play/" title="Garden Party World" allow="autoplay; fullscreen" style="width:790px;height:510px;border:0;display:block;background:#22261a"></iframe>';
 });
 </script>
 </body>

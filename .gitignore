@@ -1,2 +1,7 @@
 tools/
 *.7z
+
+# game server: player accounts/saves, installed packages, local test logins (never publish these)
+server/data/
+server/node_modules/
+server/test-accounts.json

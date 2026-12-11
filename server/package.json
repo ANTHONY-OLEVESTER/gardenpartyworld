@@ -1,0 +1,12 @@
+{
+  "name": "gpw-server",
+  "private": true,
+  "type": "module",
+  "description": "Garden Party World recreation: game server (accounts, saves, shared open world)",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "ws": "^8.23.2"
+  }
+}
