@@ -1,22 +1,22 @@
 <!DOCTYPE html>
 <html lang="en"><head>
-<script>if (window.top !== window) document.documentElement.classList.add('embed');</script><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<script>// the game lives in the website's game box; opened on its own, go to the website
+if (window.top === window) location.replace('../'); else document.documentElement.classList.add('embed');</script><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Garden Party World — Recreation</title>
 <style>
  @font-face{font-family:'GardenParty';src:url('assets/fonts/GardenParty.ttf') format('truetype')}
- html,body{margin:0;background:#2c4a1e url('assets/ui/site_bg.jpg') center/cover fixed;font-family:Verdana,sans-serif;overflow:hidden}
+ html,body{margin:0;background:#84B154;font-family:Verdana,sans-serif;overflow:hidden}
  .btn,.hbtn,.npctag,h1.title,.panel-float h2,#roomlabel,#orbcount,#questbar,.tip,#chatin,.gcard b{font-family:'GardenParty',Verdana,sans-serif;letter-spacing:.5px}
  #stage{width:100vw;height:100vh;display:flex;align-items:center;justify-content:center}
- /* inside the website's game box (an iframe on the home page): no outer scenery, frame or shadow, just the game */
- html.embed,html.embed body{background:#22261a} html.embed #screen{border:0;border-radius:0;box-shadow:none}
- /* the box is 790x510, a bit taller than the game: fill it all, keep the room 16:9 at the bottom and give the extra height to the top band */
- html.embed #screen{width:100vw;height:100vh;aspect-ratio:auto} html.embed #room{height:56.25vw} html.embed #bandbg{height:calc(100vh - 56.25vw + 1vw)}
+ /* the game sits in the website's 790x510 game box (a bit taller than the game): it fills the box, the room stays
+    16:9 at the bottom and the extra height goes to the top band */
+ html.embed,html.embed body{background:#22261a} html.embed #screen{width:100vw;height:100vh}
  /* menus (before entering the world): the menu picture fills the whole screen, band included */
  #screen:has(> #world.hidden) #room{height:100%!important}
- /* screen = top HUD band + 16:9 room. 2760x1651 matches the original client's proportions */
- #screen{position:relative;width:min(100vw,167.1vh);aspect-ratio:2760/1651;background:#24170b;overflow:hidden;border-radius:10px;user-select:none;border:6px solid #475A30;box-shadow:0 18px 60px rgba(0,0,0,.55);container-type:inline-size}
- #bandbg{position:absolute;left:0;top:0;width:100%;height:9%;object-fit:cover;object-position:top;filter:blur(3px) brightness(.85);transform:scale(1.04)}
- #room{position:absolute;left:0;right:0;bottom:0;height:94.03%;overflow:hidden}
+ /* screen = top HUD band + 16:9 room, sized by its box (above) */
+ #screen{position:relative;background:#24170b;overflow:hidden;user-select:none;container-type:inline-size}
+ #bandbg{position:absolute;left:0;top:0;width:100%;height:calc(100% - 56.25cqw + 1cqw);object-fit:cover;object-position:top;filter:blur(3px) brightness(.85);transform:scale(1.04)}
+ #room{position:absolute;left:0;right:0;bottom:0;height:56.25cqw;overflow:hidden}
  #bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
  #tint{position:absolute;inset:0;pointer-events:none;transition:background 1s}
  #fade{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .22s;z-index:6}
@@ -242,9 +242,20 @@
  .ravatar:hover .rname{color:#ffe36a}
  .rbub{position:absolute;left:50%;bottom:104%;transform:translateX(-50%);background:#fff;border:3px solid #5da32c;border-radius:14px;padding:.3cqw .8cqw;font-size:1.1cqw;white-space:nowrap;opacity:0;transition:opacity .2s;pointer-events:none;z-index:6}
  .rbub.big{font-size:2.4cqw} .rbub.show{opacity:1}
- #signin .signbox{display:flex;flex-direction:column;gap:10px;width:min(360px,70%);background:rgba(255,248,220,.95);border:4px solid #8a5a2b;border-radius:16px;padding:18px;text-align:center}
- #signin input{font:16px Verdana,sans-serif;padding:8px 10px;border:2px solid #b48a4c;border-radius:8px} #signin small{color:#6a5030}
- #signin .signbtns{display:flex;gap:8px;justify-content:center} #signin .btn{font-size:16px;padding:8px 14px} #serr{color:#c0392b;min-height:1em;font-size:14px}
+ /* sign-in / new account: the original website's Login box (green ragged frame, orange sign button), sized to the game screen */
+ #signin .gpframe{width:83.5cqw;font-family:Georgia,"Times New Roman",serif}
+ #signin .gpf-top{aspect-ratio:660/85;background:url('assets/ui/login/php_innerframe_top.png') 0 0/100% 100%;position:relative}
+ #signin .gpf-top b{position:absolute;left:7.6%;top:30%;color:#fff;font-size:2.3cqw}
+ #signin .gpf-mid{background:url('assets/ui/login/php_innerframe_mid.png') 0 0/100% 100%;padding:1.5cqw 0 .5cqw;display:flex;flex-direction:column;align-items:center}
+ #signin .gpf-btm{aspect-ratio:660/50;background:url('assets/ui/login/php_innerframe_btm.png') 0 0/100% 100%}
+ #signin table{border-collapse:collapse} #signin td{padding:.9cqw 1.3cqw}
+ #signin .lab{color:#0EA266;font-weight:bold;font-size:1.65cqw;text-align:right}
+ #signin input{width:23.4cqw;font:1.5cqw Verdana,sans-serif;padding:.15cqw .3cqw;border:1px solid #767676;border-radius:.25cqw}
+ #signin .gpf-btn{width:23.3cqw;aspect-ratio:184/80;border:0;padding:0;cursor:pointer;background:url('assets/ui/login/login1.png') 0 0/100% 100%}
+ #signin .gpf-btn:hover{background-image:url('assets/ui/login/login2.png')}
+ #signin[data-mode=join] .gpf-btn{background-image:url('assets/ui/login/join1.png')} #signin[data-mode=join] .gpf-btn:hover{background-image:url('assets/ui/login/join2.png')} #signin[data-mode=forgot] .gpf-btn{background-image:url('assets/ui/login/send1.png')} #signin[data-mode=forgot] .gpf-btn:hover{background-image:url('assets/ui/login/send2.png')} #signin[data-mode=reset] .gpf-btn{background-image:url('assets/ui/login/reset1.png')} #signin[data-mode=reset] .gpf-btn:hover{background-image:url('assets/ui/login/reset2.png')}
+ #serr{color:#c0392b;font:1.3cqw Verdana,sans-serif;min-height:1.6cqw;width:23.4cqw} #serr.ok{color:#0E8A55}
+ #signin .gpf-links{font:1.35cqw Verdana,sans-serif;color:#555} #signin .gpf-links a{color:#3b78c4;text-decoration:underline;cursor:pointer}
  #pcard{width:min(420px,55%)} #pcard .pbtns{display:flex;flex-direction:column;gap:6px} .wrow{display:flex;align-items:center;gap:6px} .wrow b{flex:1} .wrow small{flex:1.3;color:#6a5030}
  body.visiting #gtools,body.visiting #htools{display:none!important}
  #avatar .tail{position:absolute;left:50%;width:42%;top:46%;pointer-events:none} #avatar .tail svg{display:block;width:100%}

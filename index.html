@@ -287,6 +287,19 @@ window.attachEvent("onload", correctPNG);
 window.openFlashObject = function(){};
 window.openGameBox = function(){};
 window.openRegistrationBox = function(){};
+// the whole site scales with the window, sized by its game box: at 1x the page needs 860x750 (logo, box, Account/Parents row),
+// so it zooms to fill the window with that and the game is as big as it can be. Same layout maths as the original onsize, in zoomed px.
+onsize = function(){
+  var s = Math.min(innerWidth / 860, innerHeight / 750), w = innerWidth / s;
+  document.documentElement.style.zoom = s; document.documentElement.style.overflowX = 'hidden';
+  // the frame picture: on an element, since browsers don't zoom the page background itself
+  var bg = document.getElementById('gpbg') || document.body.appendChild(Object.assign(document.createElement('div'), { id: 'gpbg' }));
+  bg.style.cssText = 'position:absolute;top:0;width:1400px;height:900px;z-index:-1;pointer-events:none;background:url(site-assets/images/GameFrame2.jpg);left:' + (-305 - (790 - w) / 2) + 'px';
+  document.body.style.backgroundImage = 'none'; document.body.style.backgroundColor = '#7ca84f';   // = the picture's bottom edge
+  $("#newsButton,#helpButton,#flashContent,#footer").css("left", (w - 800) / 2);
+  $("#lightwindow").css({ left: w / 2, top: 355 });
+  return true; };
+$(window).resize(onsize);
 window.addEventListener('DOMContentLoaded', function(){
   var fc = document.getElementById('flashContent'); if (!fc) return;
   fc.innerHTML = '<iframe src="play/" title="Garden Party World" allow="autoplay; fullscreen" style="width:790px;height:510px;border:0;display:block;background:#22261a"></iframe>';

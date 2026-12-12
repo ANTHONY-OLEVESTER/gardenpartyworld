@@ -20,18 +20,37 @@ const netStart = () => { if (["world","servers","chars","signin"].every(id => !$
 // ---- signing in ----
 function signinPanel(){ let p = $("signin"); if (p) return p;
   p = document.createElement("div"); p.id = "signin"; p.className = "panel hidden";
-  p.innerHTML = `<h1 class="title">SIGN IN</h1>
-    <div class="signbox"><input id="sname" maxlength="12" placeholder="Your name (letters and numbers)" autocomplete="username">
-      <input id="spass" type="password" maxlength="64" placeholder="Password" autocomplete="current-password"><div id="serr"></div>
-      <div class="signbtns"><button class="btn" id="sgo">Sign in</button><button class="btn alt" id="snew">Make an account</button></div>
-      <button class="hbtn" id="soff">Play offline (on your own, saved on this computer)</button>
-      <small>New here? Pick a name and a password and click "Make an account". Your progress on this computer comes with you.</small></div>`;
+  p.innerHTML = `<div class="gpframe"><div class="gpf-top"><b id="stitle"></b></div><div class="gpf-mid">
+      <table><tr><td class="lab" id="snamel"></td><td><input id="sname" autocomplete="username"></td></tr>
+        <tr data-m="join"><td class="lab">Your Email</td><td><input id="smail" type="email" maxlength="80" autocomplete="email"></td></tr>
+        <tr data-m="reset"><td class="lab">Code</td><td><input id="scode" maxlength="6" inputmode="numeric" autocomplete="one-time-code"></td></tr>
+        <tr data-m="login join reset"><td class="lab" id="spassl"></td><td><input id="spass" type="password" maxlength="64"></td></tr>
+        <tr><td></td><td><div id="serr"></div><button class="gpf-btn" id="sgo"></button></td></tr></table>
+      <div class="gpf-links"></div>
+    </div><div class="gpf-btm"></div></div>`;
   $("servers").before(p);
-  const go = t => { $("serr").textContent = ""; netSend({ t, name: $("sname").value, pass: $("spass").value }); };
-  p.querySelector("#soff").onclick = () => { NET.offline = true; p.classList.add("hidden"); _toServers(); };
-  p.querySelector("#sgo").onclick = () => go("login"); p.querySelector("#snew").onclick = () => go("register");
-  p.querySelector("#spass").onkeydown = e => { e.stopPropagation(); if (e.key === "Enter") go("login"); };
-  p.querySelector("#sname").onkeydown = e => e.stopPropagation();
+  // one box, four modes, all in the website's Login look: Login, New Account (with an email, to get the account back),
+  // Forgot Password (sends a code to that email) and New Password (the code + a new password)
+  const MODES = {
+    login:  { title: "Login", btn: "Login", name: "Name or Email", pass: "Password", ac: "current-password", links: [["join", "New here? Make an account"], ["forgot", "Forgot your password?"], ["off", "Play offline"]] },
+    join:   { title: "New Account", btn: "Join", name: "Username", pass: "Password", ac: "new-password", links: [["login", "Already have an account? Login"], ["off", "Play offline"]] },
+    forgot: { title: "Forgot Password", btn: "Send", name: "Name or Email", links: [["login", "Back to Login"]] },
+    reset:  { title: "New Password", btn: "Reset", name: "Name or Email", pass: "New Password", ac: "new-password", links: [["forgot", "Send me a new code"], ["login", "Back to Login"]] } };
+  p.mode = (k, note) => { const M = MODES[k]; p.dataset.mode = k;
+    p.querySelectorAll("tr[data-m]").forEach(tr => tr.hidden = !tr.dataset.m.split(" ").includes(k));
+    $("stitle").textContent = M.title; $("snamel").textContent = M.name; $("sname").maxLength = k === "join" ? 12 : 80;
+    if (M.pass) { $("spassl").textContent = M.pass; $("spass").autocomplete = M.ac; }
+    $("sgo").setAttribute("aria-label", M.btn); $("serr").textContent = note || ""; $("serr").className = note ? "ok" : "";
+    p.querySelector(".gpf-links").innerHTML = M.links.map(([to, t]) => `<a data-to="${to}">${t}</a>`).join(" &nbsp;·&nbsp; "); };
+  const v = id => $(id).value;
+  const go = () => { const k = p.dataset.mode; $("serr").textContent = ""; $("serr").className = "";
+    netSend(k === "forgot" ? { t: "forgot", who: v("sname") } : k === "reset" ? { t: "reset", who: v("sname"), code: v("scode"), pass: v("spass") }
+      : { t: k === "join" ? "register" : "login", name: v("sname"), email: v("smail"), pass: v("spass") }); };
+  p.querySelector(".gpf-links").onclick = e => { const to = e.target.dataset && e.target.dataset.to; if (!to) return;
+    if (to === "off") { NET.offline = true; p.classList.add("hidden"); _toServers(); } else p.mode(to); };
+  p.querySelector("#sgo").onclick = go;
+  p.querySelectorAll("input").forEach(i => i.onkeydown = e => { e.stopPropagation(); if (e.key === "Enter") go(); });
+  p.mode("login");
   return p; }
 const _toServers = toServers;
 toServers = function(){ if (NET.on && !NET.me && !NET.offline) { $("menu").classList.add("hidden"); signinPanel().classList.remove("hidden"); return; } _toServers(); };
@@ -46,6 +65,7 @@ function netMsg(m){
       if ($("signin") && !$("signin").classList.contains("hidden")) { $("signin").classList.add("hidden"); _toServers(); }
       if (state.room) { netLook(); enterRoom(state.room); }
       toast(m.isNew ? `Welcome to Garden Party World, ${m.name}!` : `Signed in as ${m.name}.`); return;
+    case "forgot": signinPanel().mode("reset", m.msg); return;
     case "kicked": NET.me = null; toast(m.why); return;
     case "room": if (m.room !== netRoomKey()) return; clearRemotes(); m.players.forEach(addRemote); return;
     case "join": addRemote(m.p); return;

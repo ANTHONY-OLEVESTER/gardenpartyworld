@@ -207,7 +207,7 @@ function load(){ try{ const s = JSON.parse(localStorage.getItem("gpw_save")); if
 
 function showPanel(id){ for(const p of ["menu","servers","chars"]) $(p).classList.toggle("hidden", p!==id);
   $("world").classList.toggle("hidden", id!==null); }
-function toServers(){ showPanel("servers"); }
+function toServers(){ pickServer(false); }   // no server choice: one world, straight to picking a character
 function pickServer(safe){ state.safeServer=safe; showPanel("chars");
   $("chatin").disabled = safe; $("chatin").placeholder = safe ? "Safe server: chat is off" : "Type here and press Enter to chat"; }
 function pickChar(sprite){ state.char=sprite; setChar(sprite); $("avatar").classList.remove("hidden");
@@ -539,5 +539,5 @@ function goFishing(){ const R=ROOMS[state.room];
   const w=setInterval(()=>{ if(Math.hypot(state.x-x,state.y-y)<1.2 || Date.now()-t0>5000 || state.tx!==x){ clearInterval(w); if(state.tx===x) openGame("fishing"); } },60); }
 document.addEventListener("keydown", e=>{ if(e.key==="Escape"){ closePanels(); MG.close(); if(!$("gameov").classList.contains("hidden")) closeGame(); if(!$("bbov").classList.contains("hidden")) closeBusyBee(); if(!$("jetov").classList.contains("hidden")) landJet(); } });
 load();
-// testing: open /play/?orbs=5000 to get 5000 extra orbs (the address is cleaned up so a reload doesn't add them again)
-{ const n=+new URLSearchParams(location.search).get("orbs"); if(n>0){ state.orbs+=n; save(); history.replaceState(null,"",location.pathname); } }
+// testing, on your own computer only: open /play/?orbs=5000 to get 5000 extra orbs (the address is cleaned up so a reload doesn't add them again)
+if(/^(localhost|127\.0\.0\.1)$/.test(location.hostname)){ const n=+new URLSearchParams(location.search).get("orbs"); if(n>0){ state.orbs+=n; save(); history.replaceState(null,"",location.pathname); } }
