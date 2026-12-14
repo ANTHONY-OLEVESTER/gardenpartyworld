@@ -36,7 +36,7 @@
 				window.document.body.style.backgroundPosition='center top';
 				window.document.body.style.backgroundImage="url('site-assets/images/home/GP_home_background4.jpg')";	
 				window.document.body.style.marginTop="110px";	
-				$("#footerHtml").html('<center><a href="index.html"><img border="0" src="site-assets/images/home/gp_home_bottun1.png"  onmouseover="swapImage(this, \'/images/home/gp_home_bottun2.png\')" onmouseout="swapImage(this, \'/images/home/gp_home_bottun1.png\')" /></a></center>');
+				$("#footerHtml").html('<center><a href="index.html"><img border="0" src="site-assets/images/home/gp_home_bottun1.png"  onmouseover="swapImage(this, \'site-assets/images/home/gp_home_bottun2.png\')" onmouseout="swapImage(this, \'site-assets/images/home/gp_home_bottun1.png\')" /></a></center>');
 			}
 			else {
 				//alert('I am in frame');
@@ -171,7 +171,7 @@ window.attachEvent("onload", correctPNG);
 //<![CDATA[
 	$("#submitButton").mouseover(function () {swapImage(this, 'site-assets/images/home/php_contact_send2.png')});
 	$("#submitButton").mouseout(function () {swapImage(this, 'site-assets/images/home/php_contact_send1.png')});
-	$.preloadImages('/images/home/php_contact_send2.png');
+	$.preloadImages('site-assets/images/home/php_contact_send2.png');
 	// the site is plain files (GitHub Pages), so the message goes to the game server, which emails it to feedback@gardenpartyworld.in
 	document.getElementById('contactForm').onsubmit = function (e) {
 		e.preventDefault();
