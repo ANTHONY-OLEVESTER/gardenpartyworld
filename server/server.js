@@ -86,7 +86,12 @@ const PRIVATE = new Set(["house", "garden"]);
 const pub = p => ({ id: p.name, name: p.name, x: p.x, y: p.y, tx: p.tx, ty: p.ty, look: p.look, invite: inviteOf(p) });
 const send = (ws, m) => { if (ws.readyState === 1) ws.send(JSON.stringify(m)); };
 const inRoom = (room, but) => [...players.values()].filter(p => p.room === room && p.name !== but);
-const toRoom = (room, m, but) => inRoom(room, but).forEach(p => send(p.ws, m));
+const toRoom = (room, m, but) => { const s = JSON.stringify(m);   // turned into text once, not once per player: a busy room has 100+
+  for (const p of players.values()) if (p.room === room && p.name !== but && p.ws.readyState === 1) p.ws.send(s); };
+// steps go out in bundles: every 100 ms, one message per room with each walker's latest step (not every step to every
+// player: in a room of 200 that's 40,000 messages a second). Your own step comes back too; the game ignores it.
+const pendingMoves = new Map();   // room -> Map(name -> [tx, ty])
+setInterval(() => { for (const [room, ms] of pendingMoves) toRoom(room, { t: "moves", l: [...ms].map(([id, [tx, ty]]) => ({ id, tx, ty })) }); pendingMoves.clear(); }, 100);
 // the Tomato Cave meter: every tomato anyone steals there fills it; when it's full the dungeon lets the tomato monsters
 // out and whoever stole the last one turns into a giant tomato (the clients draw that), then it starts again
 const METER_MAX = 12; let tomatoMeter = 0;
@@ -299,7 +304,7 @@ wss.on("connection", (ws, req) => {
         send(ws, { t: "picked", i, ok: true, gold });
         toRoom(me.room, { t: "tom", i, in: next.at - now, gold: next.gold });
         if (me.room === "tomatocave") meterAdd(me); return; }
-      case "move": me.tx = +m.tx; me.ty = +m.ty; me.x = +m.x || me.tx; me.y = +m.y || me.ty; if (me.room) toRoom(me.room, { t: "move", id: me.name, tx: me.tx, ty: me.ty }, me.name); return;
+      case "move": me.tx = +m.tx; me.ty = +m.ty; me.x = +m.x || me.tx; me.y = +m.y || me.ty; if (me.room) { let r = pendingMoves.get(me.room); if (!r) pendingMoves.set(me.room, r = new Map()); r.set(me.name, [me.tx, me.ty]); } return;
       case "say": { const text = String(m.text || "").slice(0, 120).trim(); if (!text || !me.room) return;
         const now = Date.now(); chatT = chatT.filter(x => now - x < 1000); if (chatT.length >= 2) return; chatT.push(now);
         const emote = EMOTES.includes(text); if (!emote && (me.safe || CHAT_BAD.test(text) || CHAT_PRIVATE.test(text))) return;

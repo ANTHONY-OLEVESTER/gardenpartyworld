@@ -88,6 +88,7 @@ function netMsg(m){
     case "join": addRemote(m.p); return;
     case "leave": { const r = NET.players.get(m.id); if (r) { r.el.remove(); NET.players.delete(m.id); } return; }
     case "move": { const r = NET.players.get(m.id); if (r) { r.tx = m.tx; r.ty = m.ty; } return; }
+    case "moves": for (const s of m.l) { const r = NET.players.get(s.id); if (r) { r.tx = s.tx; r.ty = s.ty; } } return;   // a bundle of steps (server.js)
     case "look": { const r = NET.players.get(m.id); if (r) { r.look = m.look; drawRemote(r); } return; }
     case "say": { const r = NET.players.get(m.id); if (r) remoteSay(r, m.text, m.big); return; }
     case "denied": toast(m.why); endVisit(); go("town"); return;
