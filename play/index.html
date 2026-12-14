@@ -14,9 +14,11 @@ if (window.top === window) location.replace('../'); else document.documentElemen
  /* menus (before entering the world): the menu picture fills the whole screen, band included */
  #screen:has(> #world.hidden) #room{height:100%!important}
  /* screen = top HUD band + 16:9 room, sized by its box (above) */
- #screen{position:relative;background:#24170b;overflow:hidden;user-select:none;container-type:inline-size}
- #bandbg{position:absolute;left:0;top:0;width:100%;height:calc(100% - 56.25cqw + 1cqw);object-fit:cover;object-position:top;filter:blur(3px) brightness(.85);transform:scale(1.04)}
- #room{position:absolute;left:0;right:0;bottom:0;height:56.25cqw;overflow:hidden}
+ #screen{position:relative;background:#24170b;overflow:hidden;user-select:none;container-type:size}
+ /* the room starts right under the wood of the top bar (its top edge is cut there, as in the original), and stays 16:9:
+    a box taller than 16:9 trims a sliver off each side instead */
+ #bandbg{display:none}
+ #room{position:absolute;left:50%;translate:-50% 0;bottom:0;height:max(100cqh - 3.8cqw,56.25cqw);aspect-ratio:16/9;overflow:hidden}
  #bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
  #tint{position:absolute;inset:0;pointer-events:none;transition:background 1s}
  #fade{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .22s;z-index:6}
@@ -78,7 +80,10 @@ if (window.top === window) location.replace('../'); else document.documentElemen
  @keyframes torch{0%{opacity:.7}25%{opacity:1}45%{opacity:.82}70%{opacity:.97}100%{opacity:.88}}
  .exit.edge{width:3.6cqw;height:3.6cqw;border-radius:50%;background:radial-gradient(circle at 35% 30%,#a5703a,#6b4219 70%);border:.25cqw solid #3d250c;box-shadow:0 .3cqw .6cqw rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;color:#ffe9a6;font-size:2cqw;font-weight:bold;transition:filter .15s,transform .15s}
  .exit.edge:hover,.exit.edge.used{filter:brightness(1.3);transform:scale(1.12)}
- .edge-left{left:.6%} .edge-right{right:.6%} .edge-top{top:1.2%} .edge-bottom{bottom:1.2%}
+ /* the live site: no arrows (they're a testing aid on your own computer). The edge still works: point at it for its name, click to go */
+ .live .exit.edge{background:none;border-color:transparent;box-shadow:none;color:transparent;transform:none;filter:none}
+ .live .edge-left,.live .edge-right{height:14cqw;margin-top:-7cqw} .live .edge-top,.live .edge-bottom{width:14cqw;margin-left:-7cqw}
+ .edge-left{left:calc(50% - 50cqw + .6cqw)} .edge-right{right:calc(50% - 50cqw + .6cqw)} .edge-top{top:1.2%} .edge-bottom{bottom:1.2%}
  .edge-left,.edge-right{margin-top:-1.8cqw} .edge-top,.edge-bottom{margin-left:-1.8cqw}
  .tip{position:absolute;left:50%;bottom:calc(100% + .4cqw);transform:translateX(-50%);background:rgba(40,24,8,.92);color:#ffe98a;border:.15cqw solid #c79a4a;border-radius:.8cqw;padding:.25cqw .8cqw;font-size:1.15cqw;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .15s;z-index:9}
  .tip.tl{left:0;transform:none} .tip.tr{left:auto;right:0;transform:none}
@@ -144,7 +149,9 @@ if (window.top === window) location.replace('../'); else document.documentElemen
 
  /* original top bar */
  #hudbar{position:absolute;left:0;top:0;width:100%;aspect-ratio:2760/330;z-index:7;pointer-events:none}
- #hudbar>img{position:absolute;inset:0;width:100%;height:100%}
+ #hudbar>img{position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(0 .25cqw .2cqw rgba(0,0,0,.55)) drop-shadow(0 .9cqw 1cqw rgba(0,0,0,.35))}
+ /* the bar's shade on the room under it */
+ #hudbar::after{content:"";position:absolute;left:0;right:0;top:30%;height:45%;background:linear-gradient(rgba(0,0,0,.35),transparent);z-index:-1}
  .hs{position:absolute;border-radius:50%;cursor:pointer;pointer-events:auto;transition:box-shadow .15s,background .15s}
  .hs:hover{background:rgba(255,240,170,.18);box-shadow:0 0 .9cqw .25cqw rgba(255,220,90,.85)}
  .hs .tip{bottom:auto;top:calc(100% + .3cqw)}
@@ -162,14 +169,39 @@ if (window.top === window) location.replace('../'); else document.documentElemen
 
  .panel-float{position:absolute;left:50%;top:54%;transform:translate(-50%,-50%);width:min(680px,88%);max-height:78%;overflow-y:auto;background:#fdf6d8;border:4px solid #8a5a2b;border-radius:16px;padding:18px;z-index:9;box-shadow:0 12px 40px rgba(0,0,0,.5);box-sizing:border-box}
  .panel-float h2{margin:0 0 10px;color:#5e3a17}
+ /* a long panel scrolls: its X stays pinned at the top so it can always be closed */
+ .panel-float>.x{position:sticky;top:-6px;z-index:3;box-shadow:0 2px 6px rgba(0,0,0,.3)}
  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:9px}
  .shopitem{background:#fff;border:2px solid #d9b97a;border-radius:11px;padding:10px;cursor:pointer;font-family:inherit;text-align:left}
  .shopitem:hover{border-color:#8a5a2b;background:#fff4d2}
  .qrow{background:#fff;border:2px solid #d9b97a;border-radius:10px;padding:9px 12px;margin-bottom:7px;color:#234}
  .x{float:right;background:#c0392b;color:#fff;border:none;border-radius:8px;padding:5px 12px;cursor:pointer;font-weight:bold}
- #emotes{width:auto}
- #emotes .grid{grid-template-columns:repeat(6,1fr)}
- #emotes button{font-size:28px;background:#fff;border:2px solid #d9b97a;border-radius:10px;cursor:pointer;padding:4px}
+ /* Emotes and Games: drop down from their top-bar buttons, made like My Stuff */
+ .drop{position:absolute;top:4.5cqw;left:calc(var(--at) * 1cqw);translate:-18% 0;z-index:9;filter:drop-shadow(0 .8cqw 1.4cqw rgba(0,0,0,.5));font-family:'GardenParty',Verdana,sans-serif;transform-origin:18% 0;animation:dropIn .3s cubic-bezier(.3,1.35,.6,1)}
+ @keyframes dropIn{from{transform:translateY(-1.5cqw) scaleY(.55);opacity:0}}
+ .drop .cardhead{margin-left:1.2cqw} .drop .cardt{font-size:1.4cqw} .drop .cardbody{padding:.7cqw} .drop .page{padding:.6cqw}
+ .dgrid{display:grid;grid-template-columns:repeat(6,3.7cqw);gap:.4cqw} .dgrid .slot{font-size:2.3cqw}
+ .dhint{margin:0 0 .5cqw;max-width:20cqw;font-size:.9cqw;font-family:Verdana,sans-serif;color:#4a2a0c}
+ .dgames{display:flex;gap:.7cqw;justify-content:center}
+ .dgame{background:none;border:none;padding:0;cursor:pointer;width:9cqw;display:flex;flex-direction:column;align-items:center;font-family:inherit}
+ .dgame .slot{width:6cqw} .dgame .slot img{width:70%} .dgame .caption{width:100%;font-size:.9cqw;min-height:0;line-height:1.3;padding:.25cqw 0}
+ .dgame:hover .slot{background:linear-gradient(#e6d2a6,#c9ad7c);box-shadow:0 0 .7cqw #ffd23f}
+ /* the Tree Top trapdoor: the lid (cut from the picture) swings up on its far edge and shows the dark hole */
+ .exit.hatch{border-radius:0;perspective:30cqw} .exit.hatch .lit{display:none}
+ .exit.hatch .hole,.exit.hatch .lid{position:absolute;inset:0;pointer-events:none}
+ .exit.hatch .hole{background:radial-gradient(ellipse at 50% 45%,#000 0,#120a04 55%,#3a2410 100%)}
+ .exit.hatch .lid{transform-origin:50% 6%;transition:transform .45s cubic-bezier(.4,1.4,.6,1),filter .45s;backface-visibility:visible}
+ .exit.hatch:hover .lid,.exit.hatch.used .lid{transform:rotateX(118deg);filter:brightness(.55)}
+ /* Buzz Market stall boards: the thing for sale, its price, and Buy (or Take back) */
+ .sboard{position:absolute;z-index:3;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.25cqw;font-family:'GardenParty',Verdana,sans-serif;cursor:default}
+ .sboard .sname{background:linear-gradient(#5e3a17,#3d250c);color:#f3e3bd;font-weight:normal;font-size:.8cqw;padding:.1cqw .5cqw;border-radius:.3cqw;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+ .sboard .sitem{width:58%;max-width:4.6cqw;cursor:default} .sboard .sitem img{max-width:84%;max-height:84%}
+ .sboard .sprice{display:flex;align-items:center;gap:.25cqw;background:#fdf6d8;border:.15cqw solid #8a5a2b;border-radius:1cqw;padding:0 .5cqw;font-size:1cqw;color:#4a2a0c}
+ .sboard .sprice .orb{width:1cqw;height:1cqw;border-radius:50%;background:radial-gradient(circle at 38% 30%,#ffd9a0,#e2621a 40%,#8a1e06 85%)}
+ .sboard .hbtn{font-size:.85cqw;padding:.15cqw .6cqw;cursor:pointer} .sboard small{font-size:.75cqw;color:#fff;text-shadow:0 0 .2cqw #000}
+ .sboard:hover .tip{opacity:1}
+ .sellbox{margin:.4cqw 0;font-size:1cqw} .sellbox input{width:5cqw;font-size:1cqw;text-align:center}
+ .stallface{font-size:4.5cqw;line-height:1;text-align:center}
  .gcard{display:flex;gap:12px;align-items:center;background:#fff;border:2px solid #d9b97a;border-radius:12px;padding:10px;margin-bottom:9px;cursor:pointer}
  .gcard:hover{border-color:#8a5a2b;background:#fff4d2}
  .gcard img{width:110px;border-radius:8px}
@@ -228,7 +260,11 @@ if (window.top === window) location.replace('../'); else document.documentElemen
  #discopop{width:min(560px,70%);background:linear-gradient(#3a1d4a,#1c0f28);border-color:#b45cff;color:#ffe9a6} #discopop h2{color:#ffd84a;text-align:center}
  #discopop .songsel{padding:4px} #discopop .songsel .song b{color:#fff}
  .dring{position:absolute;z-index:2;width:5%;aspect-ratio:2.3;transform:translate(-50%,-50%);border-radius:50%;cursor:pointer}
- .dring:hover{box-shadow:0 0 0 .2cqw #ffe36a,0 0 1cqw #ffe36a} .dring:hover .tip{opacity:1}
+ /* the dance spots: a soft yellow glow in the floor's own circle, brighter when you point at it (no drawn ring) */
+ .dring::before{content:"";position:absolute;inset:-12% -8%;border-radius:50%;pointer-events:none;mix-blend-mode:screen;
+   background:radial-gradient(closest-side,rgba(255,236,150,.16) 0,rgba(255,206,70,.34) 62%,rgba(255,190,40,0) 100%);animation:dGlow 2.6s ease-in-out infinite}
+ .dring:hover::before{background:radial-gradient(closest-side,rgba(255,246,190,.5) 0,rgba(255,214,70,.8) 58%,rgba(255,190,40,0) 100%);animation:none}
+ .dring:hover .tip{opacity:1} @keyframes dGlow{50%{opacity:.45}}
  /* online: other players (net.js), the sign-in panel, a player's card, visiting someone's home (read-only) */
  #remotes{position:absolute;inset:0;pointer-events:none;z-index:3}
  .ravatar{position:absolute;aspect-ratio:var(--ar,97/163);transform:translate(-50%,-100%);pointer-events:auto;cursor:pointer}
@@ -242,6 +278,9 @@ if (window.top === window) location.replace('../'); else document.documentElemen
  .ravatar:hover .rname{color:#ffe36a}
  .rbub{position:absolute;left:50%;bottom:104%;transform:translateX(-50%);background:#fff;border:3px solid #5da32c;border-radius:14px;padding:.3cqw .8cqw;font-size:1.1cqw;white-space:nowrap;opacity:0;transition:opacity .2s;pointer-events:none;z-index:6}
  .rbub.big{font-size:2.4cqw} .rbub.show{opacity:1}
+ /* NPCs (Grandma, the Talking Rock) talk in the same bubbles; their lines are longer, so they wrap */
+ .nbub{position:absolute;left:50%;bottom:104%;transform:translateX(-50%);width:max-content;max-width:24cqw;background:#fff;border:3px solid #5da32c;border-radius:14px;padding:.4cqw .9cqw;font-size:1.1cqw;line-height:1.3;text-align:center;color:#222;opacity:0;transition:opacity .2s;pointer-events:none;z-index:6}
+ .nbub.show{opacity:1} :has(> .nbub.show) > .tip{display:none} .nbub::after{content:"";position:absolute;left:50%;top:100%;translate:-50% 0;border:.6cqw solid transparent;border-top-color:#5da32c}
  /* sign-in / new account: the original website's Login box (green ragged frame, orange sign button), sized to the game screen */
  #signin .gpframe{width:83.5cqw;font-family:Georgia,"Times New Roman",serif}
  #signin .gpf-top{aspect-ratio:660/85;background:url('assets/ui/login/php_innerframe_top.png') 0 0/100% 100%;position:relative}
@@ -268,6 +307,17 @@ if (window.top === window) location.replace('../'); else document.documentElemen
  #avatar .broom{display:none;position:absolute;left:-50%;width:200%;bottom:20%;z-index:2} #avatar.broom.fly .broom{display:block}
  .snpc,.shunt,.pumpkin{position:absolute;z-index:3;cursor:pointer;transform:translate(-50%,-100%)} .snpc svg,.shunt svg,.pumpkin svg{display:block;width:100%;filter:drop-shadow(0 .3cqw .3cqw rgba(0,0,0,.35))}
  .snpc:hover .tip,.pumpkin:hover .tip{opacity:1} .snpc:hover svg{filter:drop-shadow(0 0 .4cqw #fff6a0)}
+ .snpc.flip svg,.snpc.flip .spr{transform:scaleX(-1)} .snpc.moving svg{animation:npcStep .32s ease-in-out infinite alternate} @keyframes npcStep{to{translate:0 -4%}}
+ /* a cut-out character: body picture + boots that step while walking + a soft shadow on the ground */
+ .spr{position:relative;aspect-ratio:198/217} .spr img{position:relative;display:block;width:100%;filter:drop-shadow(0 .3cqw .3cqw rgba(0,0,0,.3))}
+ .spr::before{content:"";position:absolute;left:12%;right:22%;bottom:-2%;height:9%;border-radius:50%;background:rgba(0,0,0,.28);filter:blur(.15cqw)}
+ .spr .boot{position:absolute;top:83%;width:27%;height:13%;background:linear-gradient(#3a3a3a,#111 55%);border-radius:55% 40% 22% 22%/65% 55% 35% 35%}
+ .spr .boot:first-child{left:13%} .spr .boot+.boot{left:45%}
+ .snpc:hover .spr img{filter:drop-shadow(0 0 .4cqw #fff6a0)}
+ .snpc.moving .spr img{animation:sprBob .32s ease-in-out infinite alternate} @keyframes sprBob{from{rotate:-1.5deg;translate:0 0}to{rotate:1.5deg;translate:0 -2.5%}}
+ .snpc.moving .spr .boot:first-child{animation:bootStep .32s ease-in-out infinite alternate} .snpc.moving .spr .boot+.boot{animation:bootStep .32s ease-in-out infinite alternate-reverse}
+ @keyframes bootStep{from{translate:-8% 0}to{translate:8% -22%}}
+ #talk .face .spr{width:185%;flex:0 0 auto;margin-bottom:-95%;margin-left:28%} #talk .face .spr img{width:100%}
  .shunt{animation:huntBob 1.6s ease-in-out infinite alternate} .shunt.got{animation:florbGot .6s forwards}
  @keyframes huntBob{to{margin-top:-.4cqw}} .pumpkin.hop{animation:huntBob .2s 2 alternate}
  canvas.sfx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:6}
@@ -281,17 +331,13 @@ if (window.top === window) location.replace('../'); else document.documentElemen
  .krow .kico{width:58px;flex:none} .krow .kico svg{display:block;width:100%} .kinfo{flex:1} .kinfo b{display:block} .kinfo small{color:#6a5030}
  .kbar{display:block;height:7px;background:#e7dcc2;border-radius:4px;margin-top:3px;overflow:hidden} .kbar i{display:block;height:100%}
  .kpick{display:flex;flex-wrap:wrap;gap:4px;max-width:45%} .kpick .hbtn{font-size:.8em;padding:2px 8px}
- #tips{position:absolute;left:2%;top:13%;width:26%;z-index:8;background:#fff7dc;border:.25cqw solid #8a5a2b;border-radius:1cqw;padding:.8cqw 1cqw;font:1cqw Verdana,sans-serif;color:#3a2410;box-shadow:0 .4cqw 1cqw rgba(0,0,0,.35)}
+ #tips{position:absolute;left:calc(50% - 50cqw + 2cqw);top:13%;width:26%;z-index:8;background:#fff7dc;border:.25cqw solid #8a5a2b;border-radius:1cqw;padding:.8cqw 1cqw;font:1cqw Verdana,sans-serif;color:#3a2410;box-shadow:0 .4cqw 1cqw rgba(0,0,0,.35)}
  #tips b{font:bold 1.4cqw GardenParty,Verdana,sans-serif;color:#c4500c} #tips p{margin:.4cqw 0 .6cqw} #tips label{display:block;font-size:.85cqw;margin-bottom:.5cqw;cursor:pointer}
  #tips .hbtn{font-size:.9cqw;padding:.2cqw .8cqw}
  #card .cgrid.trophies{display:flex;flex-direction:column;gap:.35cqw;overflow-y:auto}
  .trow{display:flex;gap:.6cqw;align-items:center;background:#fff;border:.12cqw solid #d9b97a;border-radius:.6cqw;padding:.3cqw .6cqw;font:.85cqw Verdana,sans-serif;color:#234}
  .trow .tmed{font-size:1.6cqw;width:2cqw;text-align:center} .trow>div{flex:1} .trow small{display:block;color:#567}
  .tbar{display:block;height:.45cqw;background:#e7dcc2;border-radius:.3cqw;margin-top:.2cqw;overflow:hidden} .tbar i{display:block;height:100%;background:linear-gradient(90deg,#f0b400,#ffd84a)}
- .qrock{position:absolute;z-index:3;cursor:pointer;border-radius:40%} .qrock:hover .tip{opacity:1} .qrock:hover{background:radial-gradient(rgba(255,240,170,.18),transparent 70%)}
- .qrock .eyes{position:absolute;left:28%;top:30%;width:44%;display:flex;justify-content:space-between;animation:rockBlink 5s steps(1) infinite}
- .qrock .eyes b{width:32%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 55% 55%,#111 32%,#fff 36%);border:.12cqw solid #333}
- @keyframes rockBlink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
  .molehill{position:absolute;z-index:3;cursor:pointer;border-radius:50% 50% 40% 40%} .molehill:hover .tip{opacity:1}
  .molepit{position:absolute;z-index:3;overflow:hidden;cursor:pointer}
  .molepit .mole{position:absolute;left:0;width:100%;bottom:0;transform:translateY(84%);transition:transform .35s cubic-bezier(.3,1.6,.5,1);animation:molePeek 7s ease-in-out infinite}
@@ -406,16 +452,21 @@ if (window.top === window) location.replace('../'); else document.documentElemen
  #rocketfly .rk .flame{clip-path:inset(73% 0 0 0);transform-origin:50% 73%;animation:flick .08s steps(2) infinite alternate}
  @keyframes flick{from{transform:scaleY(.95)}to{transform:scaleY(1.14);filter:brightness(1.3)}}
  @keyframes rkBob{0%,100%{transform:translateX(-50%) translate(0,0)}25%{transform:translateX(-50%) translate(.25%,-.6%)}50%{transform:translateX(-50%) translate(0,-1.2%)}75%{transform:translateX(-50%) translate(-.25%,-.6%)}}
- #mapov{position:absolute;inset:0;background:rgba(0,0,0,.65);z-index:10;display:flex;align-items:center;justify-content:center;gap:14px}
- #mapov img{max-height:90%;max-width:62%;border:4px solid #8a5a2b;border-radius:10px}
- #maprooms{display:flex;flex-direction:column;gap:6px;max-height:90%;overflow-y:auto}
+ /* the map, as in the game: the island floats over the room you're in (greyed out), the plank names the place under the
+    mouse, click a place to go there. Island and close button cut from the original map screenshot (assets/map.png). */
+ #mapov{position:absolute;inset:0;z-index:10;background:rgba(225,225,225,.22);backdrop-filter:grayscale(.85) brightness(.82)}
+ #mapisle{position:absolute;left:50%;top:8%;height:90%;aspect-ratio:993/833;transform:translateX(-50%)}
+ #mapisle img{display:block;width:100%;height:100%;pointer-events:none;filter:drop-shadow(0 .6cqw 1cqw rgba(0,0,0,.35))}
+ .mapspot{position:absolute;cursor:pointer;border-radius:45%} .mapspot:hover{background:radial-gradient(closest-side,rgba(255,246,170,.6),rgba(255,246,170,0))}
+ #mapname{position:absolute;left:47%;top:2.4%;transform:translateX(-50%);width:27%;aspect-ratio:709/65;background:url('assets/ui/room_plank.png') center/100% 100%;display:flex;align-items:center;justify-content:center;color:#2a1a08;font-size:1.25cqw;font-family:'GardenParty',Verdana,sans-serif;letter-spacing:.5px;pointer-events:none}
+ #mapx{position:absolute;left:80.5%;top:.3%;width:7%;aspect-ratio:146/114;border:0;padding:0;background:url('assets/ui/map_close.png') center/100% 100%;cursor:pointer} #mapx:hover{filter:brightness(1.15)}
  .charpick{display:flex;gap:3vw;align-items:flex-end}
  .char{cursor:pointer;text-align:center;color:#fff;font-weight:bold}
  .char img{height:25vh}.char:hover img{transform:scale(1.07)}
  /* NPCs cut out of / drawn into the rooms: Grandma (quiz), the Mole (pops out of his molehill), tomato monsters */
  .gran{position:absolute;z-index:3;cursor:pointer;transform-origin:50% 95%;animation:granIdle 3.2s ease-in-out infinite}
  .gran img{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;transition:filter .15s}
- .gran:hover img,.mole:hover svg,.tmon:hover svg{filter:brightness(1.12)}
+ .gran:hover img,.mole:hover svg,.tmon:hover .tms{filter:brightness(1.12)}
  .gran:hover .tip,.mpot:hover .tip,.mole:hover .tip,.hill:hover .tip,.lost:hover .tip,.tmon:hover .tip{opacity:1}
  .gran.hop{animation:granHop .6s ease-out}
  @keyframes granIdle{0%,100%{transform:scale(1,1)}50%{transform:scale(1.015,.985)} 70%{transform:rotate(-1.5deg)} 85%{transform:rotate(1deg)}}
@@ -433,19 +484,30 @@ if (window.top === window) location.replace('../'); else document.documentElemen
  .lost::after{content:"✦";position:absolute;right:-.7cqw;top:-.6cqw;font-size:1cqw;color:#fff8c0;animation:twinkle 1s ease-in-out infinite alternate}
  @keyframes lostBob{0%,100%{transform:translate(-50%,-50%)}50%{transform:translate(-50%,-62%)}}
  @keyframes twinkle{from{opacity:.2;transform:scale(.6)}to{opacity:1;transform:scale(1.2) rotate(30deg)}}
+ /* the Tomato Cave meter: a dark glass tube over the thermometer in the picture, filled red as tomatoes are stolen */
+ .tmeter{position:absolute;z-index:2;background:linear-gradient(90deg,#1c0a07,#070201 60%,#1c0a07);border-radius:.4cqw .4cqw 0 0;cursor:help}
+ .tmeter i{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(90deg,#7a0b05,#e4301c 40%,#ff8466 52%,#b3150a);border-radius:.3cqw .3cqw 0 0;transition:height .8s cubic-bezier(.3,1.4,.5,1)}
+ .tmeter.hot i{animation:tmHot .5s ease-in-out infinite alternate} @keyframes tmHot{to{filter:brightness(1.35) drop-shadow(0 0 .4cqw #ff4020)}}
+ .tmeter.burst{animation:tmBurst .1s linear 14} @keyframes tmBurst{50%{translate:.18cqw 0}}
+ .tmeter:hover .tip{opacity:1}
+ /* the giant tomato: whoever bursts the meter swells up into one, wobbles about, then pops back */
+ .gtom{display:none} #avatar.giant .rig,.ravatar.giant .rig{visibility:hidden}
+ .giant>.gtom{display:block;position:absolute;left:50%;bottom:0;width:260%;translate:-48.9% 9.5%;transform-origin:50% 90%;filter:drop-shadow(0 .5cqw .4cqw rgba(0,0,0,.35));animation:gtGrow .9s cubic-bezier(.3,1.7,.5,1) both}
+ .giant-off>.gtom{animation:gtPop .6s ease-in forwards}
+ @keyframes gtGrow{from{transform:scale(.25,.1)}60%{transform:scale(1.15,.88)}to{transform:scale(1)}}
+ @keyframes gtPop{40%{transform:scale(1.25,.8)}100%{transform:scale(.1);opacity:0}}
  .tmon{position:absolute;z-index:4;cursor:pointer;transform:translate(-50%,-100%)}
- .tmon svg{width:100%;display:block;transform-origin:50% 100%;animation:tmHop .42s ease-in-out infinite;overflow:visible}
- .tmon.left svg{scale:-1 1}
- .tmon .fl{animation:tmLeg .21s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:50% 0}
- .tmon .fr{animation:tmLeg .21s ease-in-out infinite alternate-reverse;transform-box:fill-box;transform-origin:50% 0}
- .tmon .arm{animation:tmArm .3s ease-in-out infinite alternate;transform-box:fill-box}
- .tmon .al{transform-origin:100% 50%} .tmon .ar{transform-origin:0 50%;animation-direction:alternate-reverse}
- .tmon.chase svg{animation-duration:.26s} .tmon.chase .brow{transform:translateY(3px)}
- .tmon.squash svg{animation:tmSquash 2.6s ease-out forwards}
- .tmon.pop svg{animation:tmPop .5s ease-out}
- @keyframes tmHop{0%,100%{transform:translateY(0) scale(1.06,.94)}50%{transform:translateY(-12%) scale(.96,1.05)}}
+ .tmon{translate:1.1% 9.5%}
+ /* the monster sprite strips: one frame shows at a time, the strip slides along in steps */
+ .tms{position:relative;width:100%;aspect-ratio:239/169;overflow:hidden;transform-origin:50% 90%}
+ .tms img{position:absolute;left:0;top:0;height:100%;max-width:none;display:none;animation:tmsRun .6s steps(var(--n)) infinite}
+ .d-idle .tm-idle,.d-down .tm-down,.d-up .tm-up,.d-side .tm-side{display:block}
+ .tms .tm-idle{animation-duration:1.4s} .tmon.chase .tms img{animation-duration:.36s}
+ .left>.tms{scale:-1 1}
+ @keyframes tmsRun{to{transform:translateX(-100%)}}
+ .tmon.squash .tms{animation:tmSquash 2.6s ease-out forwards}
+ .tmon.pop .tms{animation:tmPop .5s ease-out}
  @keyframes tmLeg{from{transform:rotate(-22deg)}to{transform:rotate(22deg)}}
- @keyframes tmArm{from{transform:rotate(-25deg)}to{transform:rotate(30deg)}}
  @keyframes tmSquash{0%{transform:scale(1.5,.35)}70%{transform:scale(1.4,.4)}85%{transform:scale(.9,1.15)}100%{transform:none}}
  @keyframes tmPop{0%{transform:scale(.2,0)}60%{transform:scale(1.15,.9)}100%{transform:none}}
  /* talk box: Grandma's quiz and the Mole's puzzles */
@@ -513,7 +575,7 @@ if (window.top === window) location.replace('../'); else document.documentElemen
  .stone img{width:100%;display:block;animation:stoneGlow 2.2s ease-in-out infinite}
  .stone:hover img{filter:brightness(1.25)}
  .stone:hover .tip{opacity:1}
- .stone.gone{transition:opacity .6s,transform .6s;opacity:0;transform:translate(-50%,-130%) scale(1.3)}
+ .stone.gone{pointer-events:none} .stone.gone img{transition:opacity .6s,transform .6s;opacity:0;transform:translateY(-30%) scale(1.3)} .stone.gone .tip{display:none}
  @keyframes stoneGlow{0%,100%{filter:drop-shadow(0 0 .15cqw #ffe680)}50%{filter:drop-shadow(0 0 .7cqw #ffd23f) brightness(1.1)}}
  /* pets */
  .pet{position:absolute;z-index:3;transform:translate(-50%,-100%);cursor:pointer}
@@ -531,6 +593,18 @@ if (window.top === window) location.replace('../'); else document.documentElemen
  @keyframes petJump{0%{transform:none}40%{transform:translateY(-30%) scale(.95,1.05)}100%{transform:none}}
  .dirt{position:absolute;z-index:4;width:.55cqw;height:.45cqw;border-radius:40%;background:#6b4524;pointer-events:none;animation:dirt .7s ease-out forwards}
  @keyframes dirt{from{transform:translate(0,0)}50%{transform:translate(calc(var(--dx)*.6),-2.2cqw)}to{transform:translate(var(--dx),.5cqw);opacity:0}}
+ /* Tree Top: conkers on the floor to pick up; a player's game badge (click it to play with them); the Emotes game buttons */
+ .fconker{position:absolute;z-index:3;width:3.7%;transform:translate(-50%,-50%);cursor:pointer}
+ .fconker img{width:100%;display:block;filter:drop-shadow(0 .2cqw .2cqw rgba(0,0,0,.3))}
+ .fconker:hover img{filter:brightness(1.15) drop-shadow(0 0 .4cqw #fff3b0)} .fconker:hover .tip{opacity:1}
+ .fconker.got{transition:transform .4s,opacity .4s;transform:translate(-50%,-160%) scale(.5);opacity:0}
+ .ginv{position:absolute;left:72%;bottom:86%;width:52%;aspect-ratio:1;border-radius:50%;display:grid;place-items:center;cursor:pointer;pointer-events:auto;z-index:2;
+   background:radial-gradient(circle at 40% 35%,#fffbe6 0,#ffe08a 62%,#e0a93a 100%);border:.15cqw solid #8a5a1b;box-shadow:0 0 .7cqw #ffd23f;animation:ginvBob 1.3s ease-in-out infinite}
+ .ginv img{width:72%} .ginv:hover{filter:brightness(1.12)} .ginv:hover .tip{opacity:1} #avatar .ginv{pointer-events:none}
+ @keyframes ginvBob{50%{translate:0 -12%}}
+ .gemotes{grid-column:1/-1;text-align:center} .gemotes p{margin:.4cqw 0} .gemotes .hbtn{display:inline-flex;align-items:center;gap:.4cqw;margin:.2cqw}
+ .gemotes .hbtn img{height:1.8cqw}
+ .mgneed{text-align:center;padding:1.5cqw;background:rgba(255,244,214,.95);border-radius:.6cqw;color:#4a2a0c} .mgneed img{width:5cqw}
  /* the conker up in the Jungle Falls tree */
  .conker{position:absolute;z-index:4;width:2.6%;transform:translate(-50%,-50%);cursor:pointer;animation:conkerIn .8s ease-out}
  .conker svg{width:100%;display:block;transform-origin:50% 0;animation:conkerSwing 2.4s ease-in-out infinite;filter:drop-shadow(0 0 .3cqw #fff3b0)}
@@ -566,7 +640,7 @@ if (window.top === window) location.replace('../'); else document.documentElemen
  #bbov .bbexit:hover::before{opacity:1}
  #bbov .bbexit:hover .tip{opacity:1}
  /* Alf's Shop: the wooden SEEDS panel (right side, as in the original) */
- #shop{position:absolute;right:1.6%;top:15%;width:20.5%;z-index:9;padding:.9cqw .8cqw 1cqw;border-radius:.6cqw;
+ #shop{position:absolute;right:calc(50% - 50cqw + 1.6cqw);top:15%;width:20.5%;z-index:9;padding:.9cqw .8cqw 1cqw;border-radius:.6cqw;
    background:linear-gradient(180deg,#efdcb2,#e2c690 55%,#d6b67c);border:.55cqw solid #6e4520;box-shadow:inset 0 0 0 .2cqw #a3743c,inset 0 0 1.2cqw rgba(110,69,32,.45),0 .6cqw 1.4cqw rgba(0,0,0,.45);
    font-family:'GardenParty',Verdana,sans-serif;display:flex;flex-direction:column;gap:.5cqw;animation:ssIn .35s cubic-bezier(.2,1.3,.4,1)}
  #shop.hidden{display:none}
@@ -707,20 +781,15 @@ if (window.top === window) location.replace('../'); else document.documentElemen
  <div id="chat" class="panel-float hidden" style="width:min(430px,86%)"><button class="x" onclick="this.parentElement.classList.add('hidden')">X</button>
    <h2>Safe Chat</h2><div class="grid" id="chatphrases" style="grid-template-columns:1fr 1fr"></div></div>
 
- <div id="emotes" class="panel-float hidden"><button class="x" onclick="this.parentElement.classList.add('hidden')">X</button>
-   <h2>Emotes</h2><div class="grid" id="emotegrid"></div></div>
+ <div id="emotes" class="drop hidden" style="--at:30.4">
+   <div class="cardhead"><span class="cardt">EMOTES</span><button class="x" onclick="$('emotes').classList.add('hidden')">X</button></div>
+   <div class="cardbody"><div class="page"><div class="dgrid" id="emotegrid"></div></div></div></div>
+ <div id="games" class="drop hidden" style="--at:24.9">
+   <div class="cardhead"><span class="cardt">GAMES</span><button class="x" onclick="$('games').classList.add('hidden')">X</button></div>
+   <div class="cardbody"><div class="page"><p class="dhint">Ask someone here to play! Your badge shows by you for a minute: whoever clicks it plays with you.</p>
+     <div class="dgames" id="gamegrid"></div></div></div></div>
 
- <div id="games" class="panel-float hidden"><button class="x" onclick="this.parentElement.classList.add('hidden')">X</button>
-   <h2>Games</h2>
-   <div class="gcard" onclick="openGame('busybee')"><img src="assets/ui/game_busybee.png" alt=""><div><b>Busy Bee</b><br>Fly as a bee, collect nectar and fill the Queen Bee's honey pot before time runs out. Watch out for the eagle!<br><small>Also at the BusyBeez door in Jungle Falls, and on Alien Planet.</small></div></div>
-   <div class="gcard" onclick="openGame('jet')"><img src="assets/ui/game_jet.png" alt=""><div><b>Jet Mission</b><br>Hold the mouse button to fire your jet pack, avoid obstacles and collect orbs on the way home.<br><small>Also at the Launch Pad and Moonbase Alfalfa scoreboards.</small></div></div>
-   <div class="gcard" onclick="openGame('fishing')"><div class="gicon">🎣</div><div><b>Fishing</b><br>Lower your hook and catch as many fish as you can in 60 seconds. Watch out for the biter: he snaps your line!<br><small>At the Today's Top Fishers boards in Lazy Lagoon and Jungle Falls.</small></div></div>
-   <div class="gcard" onclick="openGame('tomatocatch')"><div class="gicon">🧺</div><div><b>Tomato Catch</b><br>Catch the falling tomatoes, dodge the monsters!<br><small>Pull the lever in the Tomato Cave.</small></div></div>
-   <div class="gcard" onclick="openGame('hottomato')"><div class="gicon">🍅</div><div><b>Hot Tomato</b><br>Throw the tomato on before it pops! Last one in wins.<br><small>At the tomato basket in Lazy Lagoon.</small></div></div>
-   <div class="gcard" onclick="openGame('rps')"><div class="gicon">✊</div><div><b>Rock, Paper, Scissors</b><br>Beat the computer: first to 3 wins.<br><small>At Tree Top.</small></div></div>
-   <div class="gcard" onclick="openGame('conkers')"><div class="gicon">🌰</div><div><b>Conkers</b><br>Stop the marker in the green to strike hard. First conker to crack loses. Counts towards the "Win 5 Conker Games" quest.<br><small>At Tree Top.</small></div></div>
-   <div class="gcard" onclick="openGame('dance')"><div class="gicon">💃</div><div><b>Disco Dance</b><br>Hit the coloured pads (D F J K) as the balls land, to the beat.<br><small>On the Disco dance floor.</small></div></div>
- </div>
+
 
  <div id="settings" class="panel-float hidden" style="width:min(420px,86%)"><button class="x" onclick="this.parentElement.classList.add('hidden')">X</button>
    <h2>Settings</h2>
@@ -734,8 +803,8 @@ if (window.top === window) location.replace('../'); else document.documentElemen
    <div class="qrow" style="display:flex;justify-content:space-between;align-items:center">Leave the game <button class="hbtn" onclick="window.top.location.href='../'">Website</button></div>
  </div>
 
- <div id="mapov" class="hidden"><img src="assets/map.png" alt="World map"><div id="maprooms"></div>
-   <button class="x" style="position:absolute;top:12px;right:12px" onclick="this.parentElement.classList.add('hidden')">X</button></div>
+ <div id="mapov" class="hidden"><div id="mapisle"><img src="assets/ui/map_island.png" alt="World map"></div>
+   <div id="mapname"></div><button id="mapx" aria-label="Close the map" onclick="closeMap()"></button></div>
 
  <div id="gameov" class="hidden">
    <div id="gamehead"><span id="gametitle"></span><button class="x" onclick="closeGame()">Close game</button></div>
@@ -757,11 +826,6 @@ if (window.top === window) location.replace('../'); else document.documentElemen
  <div id="toast"></div>
 </div></div>
 <script>// the dev server sends no cache headers: tag every load so edited scripts/plates always show
- window.BUST="?v="+Date.now(); for(const f of ["src/rooms.js","src/minigames.js","src/game.js","src/npcs.js","src/mural.js","src/launchpad.js","src/card.js","src/house.js","src/garden.js","src/shop.js","src/mole.js","src/extras.js","src/seasons.js","src/net.js"]) document.write('<script src="'+f+BUST+'"><\/script>');</script>
-<script>
- // map room jump buttons
- const mr=document.getElementById('maprooms');
- for(const [k,R] of Object.entries(ROOMS)){ const b=document.createElement('button'); b.className='hbtn'; b.textContent=R.name;
-   b.onclick=()=>{ go(k); document.getElementById('mapov').classList.add('hidden'); }; mr.appendChild(b); }
-</script>
+ if(!/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) document.documentElement.classList.add("live");   // the live site
+ window.BUST="?v="+Date.now(); for(const f of ["src/rooms.js","src/minigames.js","src/game.js","src/npcs.js","src/mural.js","src/launchpad.js","src/card.js","src/house.js","src/garden.js","src/shop.js","src/mole.js","src/extras.js","src/seasons.js","src/net.js","src/together.js","src/market.js"]) document.write('<script src="'+f+BUST+'"><\/script>');</script>
 </body></html>

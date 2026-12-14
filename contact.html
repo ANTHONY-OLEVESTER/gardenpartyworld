@@ -131,7 +131,8 @@ window.attachEvent("onload", correctPNG);
 			<center>
 				<div style="width:540px; text-align:left;">
 
-<center><form enctype="application/x-www-form-urlencoded" action="contact.html" method="post"><table class="contactForm">
+<center><p id="contactNote" style="font-weight:bold;min-height:1.2em;margin:0 0 6px"></p>
+<form id="contactForm" enctype="application/x-www-form-urlencoded" action="contact.html" method="post"><table class="contactForm">
 <tr><td id="subject-label"><label for="subject" class="optional">Subject</label></td>
 <td class="element">
 <select name="subject" id="subject">
@@ -171,5 +172,20 @@ window.attachEvent("onload", correctPNG);
 	$("#submitButton").mouseover(function () {swapImage(this, 'site-assets/images/home/php_contact_send2.png')});
 	$("#submitButton").mouseout(function () {swapImage(this, 'site-assets/images/home/php_contact_send1.png')});
 	$.preloadImages('/images/home/php_contact_send2.png');
+	// the site is plain files (GitHub Pages), so the message goes to the game server, which emails it to feedback@gardenpartyworld.in
+	document.getElementById('contactForm').onsubmit = function (e) {
+		e.preventDefault();
+		var f = this, note = document.getElementById('contactNote'), btn = document.getElementById('submitButton');
+		var say = function (text, ok) { note.textContent = text; note.style.color = ok ? '#0E8A55' : '#C0392B'; };
+		if (btn.disabled) return;
+		btn.disabled = true; say('Sending...', true);
+		var url = (/(^|\.)gardenpartyworld\.in$/.test(location.hostname) ? 'https://server.gardenpartyworld.in' : '') + '/feedback';
+		fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain' },
+			body: JSON.stringify({ subject: f.subject.value, username: f.username.value, email: f.email.value, message: f.message.value }) })
+			.then(function (r) { return r.json(); })
+			.then(function (m) { if (m.ok) { say('Thank you! Your message was sent. We will answer by email.', true); f.message.value = ''; } else say(m.err, false); },
+			      function () { say("We couldn't send it just now. Try again later.", false); })
+			.then(function () { btn.disabled = false; });
+	};
 	//]]>	
 </script>

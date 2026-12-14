@@ -3,19 +3,35 @@
 // garden are your own; click another player to visit theirs (unless it's locked). Served any other way (the Python
 // dev server, a file), the game stays offline exactly as before.
 const NET = { on: false, ws: null, me: null, players: new Map(), visit: null, sentT: "", saveT: 0 };
-const netSend = m => NET.ws && NET.ws.readyState === 1 && NET.ws.send(JSON.stringify(m));
+const netSend = m => !!(NET.ws && NET.ws.readyState === 1) && (NET.ws.send(JSON.stringify(m)), true);   // true if it went
 
 // no title screen: open on the sign-in panel once we know whether the server is there (offline: straight to servers)
+// who you're signed in as is kept per tab (sessionStorage), so two tabs can be two accounts; the browser also keeps the last
+// one (localStorage) so a new tab signs you straight in. A tab you logged out of stays out until you sign in again.
+const tokGet = () => sessionStorage.getItem("gpw_token") || (sessionStorage.getItem("gpw_out") ? null : localStorage.getItem("gpw_token"));
+function tokSet(t){ sessionStorage.setItem("gpw_token", t); sessionStorage.removeItem("gpw_out"); localStorage.setItem("gpw_token", t); }
+// the server no longer has you signed in (a reconnect with no sign-in kept, or the same account signed in elsewhere): say so and
+// go back to the sign-in screen, rather than carrying on as a player nobody else can see
+function netSignedOut(why){ NET.me = null; clearRemotes(); toast(why); setTimeout(() => location.reload(), 2500); }
+function tokDel(){ const t = tokGet(); sessionStorage.removeItem("gpw_token"); sessionStorage.setItem("gpw_out", "1");
+  if (t && localStorage.getItem("gpw_token") === t) localStorage.removeItem("gpw_token"); }
 const netStart = () => { if (["world","servers","chars","signin"].every(id => !$(id) || $(id).classList.contains("hidden"))) toServers(); };
-(function netConnect(){ let ws;
+function netConnect(){ let ws; if (NET.sock && NET.sock.readyState < 2) return;   // one connection at a time (connecting or open)
   // the site's files come from GitHub Pages; live play runs on the game server at server.gardenpartyworld.in
   const host = /(^|\.)gardenpartyworld\.in$/.test(location.hostname) ? "server.gardenpartyworld.in" : location.host;
-  try { ws = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${host}/ws`); } catch { return netStart(); }
-  ws.onopen = () => { NET.on = true; NET.ws = ws; netStart(); const t = localStorage.getItem("gpw_token"); if (t) netSend({ t: "resume", token: t }); };
+  try { ws = NET.sock = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${host}/ws`); } catch { return netStart(); }
+  ws.onopen = () => { NET.on = NET.was = true; NET.ws = ws; netStart(); // a sign-in borrowed from another tab is "soft": it never kicks that account out of a tab where it's playing
+    const t = tokGet(); if (t) netSend({ t: "resume", token: t, soft: !sessionStorage.getItem("gpw_token") }); else if (NET.me) netSignedOut("You were signed out. Please sign in again.");
+    if (NET.pending) { netSend(NET.pending); NET.pending = null; } };   // a Login/Join pressed while the connection was down
   ws.onmessage = e => netMsg(JSON.parse(e.data));
-  ws.onclose = () => { if (!NET.on) return netStart(); NET.on = false; NET.ws = null; clearRemotes();
-    if (NET.me) { toast("Lost the connection to the server. Reconnecting..."); setTimeout(netConnect, 3000); } };
-})();
+  // a server restart, a network blip, Cloudflare dropping it: always come back, signed in or not (else Login/Join send into nothing)
+  ws.onclose = () => { if (NET.sock !== ws) return;   // an older connection, already replaced
+    if (!NET.was) return netStart();   // never reached the server: play offline
+    const was = NET.on; NET.on = false; NET.ws = null; if (was) clearRemotes();
+    if (was && NET.me) toast("Lost the connection to the server. Reconnecting...");
+    setTimeout(netConnect, 3000); };
+}
+netConnect();
 
 // ---- signing in ----
 function signinPanel(){ let p = $("signin"); if (p) return p;
@@ -44,8 +60,9 @@ function signinPanel(){ let p = $("signin"); if (p) return p;
     p.querySelector(".gpf-links").innerHTML = M.links.map(([to, t]) => `<a data-to="${to}">${t}</a>`).join(" &nbsp;·&nbsp; "); };
   const v = id => $(id).value;
   const go = () => { const k = p.dataset.mode; $("serr").textContent = ""; $("serr").className = "";
-    netSend(k === "forgot" ? { t: "forgot", who: v("sname") } : k === "reset" ? { t: "reset", who: v("sname"), code: v("scode"), pass: v("spass") }
-      : { t: k === "join" ? "register" : "login", name: v("sname"), email: v("smail"), pass: v("spass") }); };
+    const m = k === "forgot" ? { t: "forgot", who: v("sname") } : k === "reset" ? { t: "reset", who: v("sname"), code: v("scode"), pass: v("spass") }
+      : { t: k === "join" ? "register" : "login", name: v("sname"), email: v("smail"), pass: v("spass") };
+    if (!netSend(m)) { NET.pending = m; $("serr").textContent = "Connecting to the server..."; netConnect(); } };   // sent as soon as it's back
   p.querySelector(".gpf-links").onclick = e => { const to = e.target.dataset && e.target.dataset.to; if (!to) return;
     if (to === "off") { NET.offline = true; p.classList.add("hidden"); _toServers(); } else p.mode(to); };
   p.querySelector("#sgo").onclick = go;
@@ -58,15 +75,15 @@ toServers = function(){ if (NET.on && !NET.me && !NET.offline) { $("menu").class
 function netMsg(m){
   switch (m.t) {
     case "auth":
-      if (!m.ok) { localStorage.removeItem("gpw_token"); if (m.err && $("serr")) $("serr").textContent = m.err; return; }
-      NET.me = m.name; localStorage.setItem("gpw_token", m.token);
-      if (m.save) { localStorage.setItem("gpw_save", JSON.stringify(m.save)); load(); }
+      if (!m.ok) { if (m.soft) return; if (tokGet() && !NET.me) tokDel(); if (NET.me && !m.err) { tokDel(); return netSignedOut("You were signed out. Please sign in again."); } if (m.err && $("serr")) $("serr").textContent = m.err; return; }
+      NET.me = m.name; tokSet(m.token);
+      localStorage.setItem("gpw_save", m.save ? JSON.stringify(m.save) : FRESH_SAVE); load();   // nothing saved yet (a new account): start empty
       state.name = m.name; save(); refreshHUD();
       if ($("signin") && !$("signin").classList.contains("hidden")) { $("signin").classList.add("hidden"); _toServers(); }
       if (state.room) { netLook(); enterRoom(state.room); }
       toast(m.isNew ? `Welcome to Garden Party World, ${m.name}!` : `Signed in as ${m.name}.`); return;
     case "forgot": signinPanel().mode("reset", m.msg); return;
-    case "kicked": NET.me = null; toast(m.why); return;
+    case "kicked": sessionStorage.removeItem("gpw_token"); sessionStorage.setItem("gpw_out", "1"); return netSignedOut(m.why);
     case "room": if (m.room !== netRoomKey()) return; clearRemotes(); m.players.forEach(addRemote); return;
     case "join": addRemote(m.p); return;
     case "leave": { const r = NET.players.get(m.id); if (r) { r.el.remove(); NET.players.delete(m.id); } return; }
@@ -75,8 +92,18 @@ function netMsg(m){
     case "say": { const r = NET.players.get(m.id); if (r) remoteSay(r, m.text, m.big); return; }
     case "denied": toast(m.why); endVisit(); go("town"); return;
     case "homeof": netHome(m); return;
-    case "who": showWho(m.players); return; } }
+    case "who": showWho(m.players); return;
+    case "meter": netMeter(m); return;
+    case "toms": case "tom": case "picked": netTomato(m); return;
+    case "mural": case "paint": case "botgo": netMural(m); return;
+    case "lp": case "fplant": case "fpicked": case "fthrow": case "fbot": case "fuel": case "lpready": netLP(m); return;
+    case "gemote": case "gstart": case "gmove": case "gend": netGame(m); return;
+    case "stall": case "stalls": case "sold": case "bought": netStall(m); return; } }
 
+// log out (the website's Log out button): your save goes to the server first, then this browser forgets you
+function gameWho(){ return NET.me || ""; }
+function netLogout(){ if (!NET.me) return; save(); netSend({ t: "logout", token: tokGet() });
+  tokDel(); localStorage.removeItem("gpw_save"); NET.me = null; setTimeout(() => location.reload(), 400); }
 // ---- what you send: your room, where you walk, how you look, what you say, and your save ----
 const netRoomKey = () => !state.room ? "" : (state.room === "house" || state.room === "garden") ? `${state.room}:${NET.visit ? NET.visit.owner : NET.me}` : state.room;
 const netLook = () => netSend({ t: "look", safe: !!state.safeServer, look: { char: state.char, wearing: state.wearing, hat: state.hat, look: state.look, pet: state.pet } });
@@ -124,7 +151,7 @@ function addRemote(p){ if (p.id === NET.me) return; NET.players.get(p.id)?.el.re
   const el = document.createElement("div"); el.className = "ravatar";
   el.innerHTML = `<div class="rig"><div class="tail"></div><img class="bd" alt=""><div class="boatwear"></div><div class="hat"></div><div class="hood"></div></div><b class="rname">${p.name}</b><div class="rbub"></div>`;
   el.onclick = e => { e.stopPropagation(); playerCard(p.id); }; remotesBox().appendChild(el);
-  const r = { ...p, el, view: "front", facing: 1 }; NET.players.set(p.id, r); drawRemote(r); }
+  const r = { ...p, el, view: "front", facing: 1 }; NET.players.set(p.id, r); drawRemote(r); if (p.invite) netInvite(r, p.invite); }
 function drawRemote(r){ const look = r.look || {}, { k } = remoteLook(look), [w, h] = RIG[k], el = r.el, m = META[k], hood = HOOD_SVG[look.wearing];
   el.style.setProperty("--ar", w + "/" + h); el.querySelector(".bd").src = remoteSrc(r, r.view);
   const hat = el.querySelector(".hat"), [hx, hw, hy] = HAT_AT[k], hh = hw * .8 * w / h;
@@ -137,7 +164,7 @@ function drawRemote(r){ const look = r.look || {}, { k } = remoteLook(look), [w,
 function remoteSay(r, text, big){ const b = r.el.querySelector(".rbub"); b.textContent = text; b.classList.toggle("big", !!big); b.classList.add("show");
   clearTimeout(b._h); b._h = setTimeout(() => b.classList.remove("show"), 3500); }
 setInterval(() => { for (const r of NET.players.values()) { const dx = r.tx - r.x, dy = r.ty - r.y, d = Math.hypot(dx, dy), moving = d > .35;
-    if (moving) { const sp = Math.min(d, 1.5); r.x += dx / d * sp; r.y += dy / d * sp; if (Math.abs(dx) > .2) r.facing = dx < 0 ? -1 : 1;
+    if (moving) { const sp = Math.min(d, 1.3); r.x += dx / d * sp; r.y += dy / d * sp; if (Math.abs(dx) > .2) r.facing = dx < 0 ? -1 : 1;
       const v = Math.abs(dy) * 5.625 > Math.abs(dx) * 10 * 1.15 ? (dy < 0 ? "back" : "front") : "side"; if (v !== r.view) { r.view = v; r.el.querySelector(".bd").src = remoteSrc(r, v); } }
     r.el.classList.toggle("walk", moving);
     const k = remoteLook(r.look || {}).k, [rw, rh] = RIG[k], hp = avatarH(r.y);

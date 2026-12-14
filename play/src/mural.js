@@ -7,8 +7,11 @@ const MURAL_OPEN = 15;                                   // seconds the door sta
 const POTS = [["purple",24.8,72],["red",31.9,63.3],["orange",41.9,63.3],["yellow",50,67.5],["green",61.2,63.3],["blue",36,78],["pink",70,70],["brown",55.5,79]];
 const POT_RGB = {red:[220,40,40],orange:[245,140,30],yellow:[250,215,40],green:[80,190,50],blue:[40,90,230],purple:[150,60,200],pink:[245,120,180],brown:[140,85,40]};
 const BOTS = [{name:"SUNNYPIP", kid:null}, {name:"BRAMBLEBEAR", kid:"bear"}];
-const muralState = () => JSON.parse(localStorage.getItem("gpw_mural") || '{"m":0,"painted":{},"n":{}}');
-const muralSave = M => localStorage.setItem("gpw_mural", JSON.stringify(M));
+let netMuralM = null;   // online: the server's mural (everyone paints the same one); offline: this browser's own
+const muralOn = () => { try { return !!(NET.on && NET.me && NET.ws); } catch { return false; } };   // net.js loads after this file
+const muralState = () => muralOn() && netMuralM ? netMuralM : JSON.parse(localStorage.getItem("gpw_mural") || '{"m":0,"painted":{},"n":{}}');
+const muralSave = M => { if (!muralOn()) localStorage.setItem("gpw_mural", JSON.stringify(M)); };
+const meName = () => muralOn() ? NET.me : "You";
 const muralPlate = M => `rooms_clean/rock_heights_mural_${MURALS[M.m % MURALS.length]}.png`;
 { const M = muralState(); if (M.doneAt && Date.now() - M.doneAt > MURAL_OPEN * 1000) { M.m++; M.painted = {}; M.n = {}; delete M.doneAt; muralSave(M); }
   ROOMS.paint.img = muralPlate(M); }
@@ -29,7 +32,7 @@ function muralEnter(){ muralLeave(); const M = muralState(), name = MURALS[M.m %
     const fill = start.slice(), idx = new Int32Array(w * h); for (let i = 0; i < w * h; i++) if (lab[i]) idx[fill[lab[i]]++] = i;
     Object.assign(me, {lab, idx, start, meta, img: me.g.createImageData(w, h)});
     let x1 = w, y1 = h, x2 = 0, y2 = 0; for (let i = 0; i < w * h; i++) if (lab[i]) { const x = i % w, y = (i / w) | 0; x1 = Math.min(x1, x); x2 = Math.max(x2, x); y1 = Math.min(y1, y); y2 = Math.max(y2, y); }
-    for (const [l, p] of Object.entries(M.painted)) fillRegion(+l, p, null, true);
+    for (const [l, p] of Object.entries(me.M.painted)) fillRegion(+l, p, null, true);   // me.M: the server's, if it came while this loaded
     me.g.putImageData(me.img, 0, 0);
     const wall = document.createElement("div"); wall.className = "mwall"; me.wall = wall;
     wall.style.cssText = `left:${x1 / w * 100}%;top:${y1 / h * 100}%;width:${(x2 - x1) / w * 100}%;height:${(y2 - y1) / h * 100}%`;
@@ -46,8 +49,9 @@ function muralEnter(){ muralLeave(); const M = muralState(), name = MURALS[M.m %
     door.innerHTML = `<img src="assets/mural/door.png${BUST}" alt="">`; $("npcs").appendChild(door); me.door = door;
     const cnt_ = document.createElement("div"); cnt_.className = "mcount hidden"; $("npcs").appendChild(cnt_); me.count = cnt_;
     BOTS.forEach((b, i) => me.bots.push(makeBot(b, i)));
+    if (muralOn() && netMuralM) (netMuralM.bots || []).forEach(s => { const b = me.bots.find(b => b.name === s.name); if (b) { b.x = s.x; b.y = s.y; placeBot(b); } });   // where they are for everyone
     me.loop = setInterval(muralTick, 100);
-    if (M.doneAt) muralDone(true);
+    if (me.M.doneAt) muralDone(true);
   }); }
 function muralLeave(){ if (!MW) return; clearInterval(MW.loop); MW.timers.forEach(clearTimeout); document.querySelector(".mbadge.me")?.remove(); MW = null; }
 
@@ -75,9 +79,10 @@ function splash(x, y, [r, g, b]){ for (let i = 0; i < 9; i++) { const p = docume
 
 function playerPaint(l, x, y){ if (MW.M.doneAt) return toast("The mural is finished! A new one is coming in...");
   if (!MW.brush) return toast("Pick up a paint pot first! (the pots on the ground)");
-  state.facing = x < state.x ? -1 : 1;
-  const first = paintBy("You", l, POT_RGB[MW.brush], x, y); tone2(520 + Math.random() * 200, .08);
-  if (first) { state.orbs += 2; refreshHUD(); save(); stat("paint"); muralBanner("Gained Orbs for painting!!");
+  state.facing = x < state.x ? -1 : 1; tone2(520 + Math.random() * 200, .08);
+  if (muralOn()) return netSend({ t: "paint", l, c: MW.brush, x, y });
+  if (paintBy("You", l, POT_RGB[MW.brush], x, y)) paintOrbs(x, y); }
+function paintOrbs(x, y){ { state.orbs += 2; refreshHUD(); save(); stat("paint"); muralBanner("Gained Orbs for painting!!");
     const p = document.createElement("div"); p.className = "plus"; p.textContent = "+2"; p.style.left = x + "%"; p.style.top = y + "%";
     $("npcs").appendChild(p); setTimeout(() => p.remove(), 1200); } }
 function muralBanner(t){ let b = document.querySelector(".mbanner"); if (!b) { b = document.createElement("div"); b.className = "mbanner"; $("npcs").appendChild(b); }
@@ -100,10 +105,10 @@ function muralTick(){ if (!MW || !MW.meta || traveling) return; const now = Date
       if (d > .6) { const sp = Math.min(d, 1.1); b.x += dx / d * sp; b.y += dy / d * sp; if (Math.abs(dx) > .2) b.face = dx < 0 ? -1 : 1;
         botView(b, Math.abs(dx) > Math.abs(dy) * .8 ? "side" : dy < 0 ? "back" : "front"); b.el.classList.add("walk"); }
       else { b.el.classList.remove("walk"); botView(b, "back"); const l = b.goal; b.tx = null;
-        if (!M.painted[l] && !M.doneAt) { const r = MW.meta[l - 1]; MW.timers.push(setTimeout(() => { if (MW && !M.painted[l]) { paintBy(b.name, l, r.c, r.x, r.y); muralBadges(); } }, 500)); }
+        if (!muralOn() && !M.painted[l] && !M.doneAt) { const r = MW.meta[l - 1]; MW.timers.push(setTimeout(() => { if (MW && !M.painted[l]) { paintBy(b.name, l, r.c, r.x, r.y); muralBadges(); } }, 500)); }
         b.next = now + 2200 + Math.random() * 3000; }
       placeBot(b); continue; }
-    if (M.doneAt || now < b.next) continue;
+    if (M.doneAt || now < b.next || muralOn()) continue;
     const left = MW.meta.map((r, i) => i + 1).filter(l => !M.painted[l] && MW.meta[l - 1].a > 0);
     if (!left.length) continue;
     const l = pick(left), r = MW.meta[l - 1]; b.goal = l; b.tx = Math.min(86, Math.max(14, r.x + (Math.random() * 4 - 2))); b.ty = 60 + Math.random() * 6;
@@ -115,23 +120,49 @@ function muralBadges(ranks){ if (!MW) return; document.querySelectorAll(".mbadge
   const add = (host, html, cls) => { const s = document.createElement("span"); s.className = "mbadge " + cls; s.innerHTML = html; host.appendChild(s); return s; };
   const rk = n => ({1: "1<sup>st</sup>", 2: "2<sup>nd</sup>", 3: "3<sup>rd</sup>"})[n];
   if (ranks) { for (const b of MW.bots) if (ranks[b.name]) add(b.el, rk(ranks[b.name]), "rank");
-    if (ranks.You) add($("npcs"), rk(ranks.You), "rank me"); }
+    if (ranks[meName()]) add($("npcs"), rk(ranks[meName()]), "rank me");
+    NET.players.forEach(r => { if (ranks[r.id]) add(r.el, rk(ranks[r.id]), "rank"); }); }
   else if (MW.brush) { const [r, g, b] = POT_RGB[MW.brush]; add($("npcs"), "", "drop me").style.background = `rgb(${r},${g},${b})`; }
   muralTick(); }
-function muralDone(resumed){ const M = MW.M; if (!resumed) { if (M.doneAt) return; M.doneAt = Date.now(); muralSave(M); }
+function muralDone(resumed, fromServer){ const M = MW.M; if (!resumed && !fromServer) { if (M.doneAt) return; M.doneAt = Date.now(); muralSave(M); }
   const order = Object.entries(M.n).sort((a, b) => b[1] - a[1]), ranks = {}; order.slice(0, 3).forEach(([who], i) => ranks[who] = i + 1);
   muralBadges(ranks);
-  if (!resumed) { const bonus = {1: 30, 2: 20, 3: 10}[ranks.You] || 0;
+  const mine = ranks[meName()];
+  if (!resumed) { const bonus = {1: 30, 2: 20, 3: 10}[mine] || 0;
     if (bonus) { state.orbs += bonus; refreshHUD(); save(); }
-    muralBanner(ranks.You ? `Mural finished! You came ${["", "1st", "2nd", "3rd"][ranks.You]}!` + (bonus ? ` +${bonus} orbs` : "") : "Mural finished! Well painted, everyone!");
+    muralBanner(mine ? `Mural finished! You came ${["", "1st", "2nd", "3rd"][mine]}!` + (bonus ? ` +${bonus} orbs` : "") : "Mural finished! Well painted, everyone!");
     tone2(660, .15); setTimeout(() => tone2(880, .15), 150); setTimeout(() => tone2(1320, .25), 300); }
   MW.door.classList.add("open"); MW.count.classList.remove("hidden");
   const me = MW, tick = () => { if (MW !== me) return; const left = Math.ceil(MURAL_OPEN - (Date.now() - M.doneAt) / 1000);
-    if (left > 0) { me.count.textContent = left; me.timers.push(setTimeout(tick, 250)); return; }
-    M.m++; M.painted = {}; M.n = {}; delete M.doneAt; muralSave(M); ROOMS.paint.img = muralPlate(M);
+    if (left > 0 || muralOn()) { me.count.textContent = Math.max(1, left); me.timers.push(setTimeout(tick, 250)); return; }
+    muralNext(M.m + 1); };
+  tick(); }
+function muralNext(m){ const M = MW.M;
+    M.m = m; M.painted = {}; M.n = {}; delete M.doneAt; muralSave(M); ROOMS.paint.img = muralPlate(M);
     const old = document.createElement("img"); old.className = "mfade"; old.src = $("bg").src; $("npcs").appendChild(old);   // the old mural fades away
     $("bg").src = $("bandbg").src = "assets/" + ROOMS.paint.img + BUST; MW.door.classList.remove("open");
     setTimeout(() => { document.querySelectorAll(".mpaint,.mwall,.mpot,.mbot,.mdoor,.mcount,.mbadge").forEach(e => e.remove());
-      muralEnter(); old.classList.add("gone"); setTimeout(() => old.remove(), 1600); }, 60); };
-  tick(); }
+      muralEnter(); old.classList.add("gone"); setTimeout(() => old.remove(), 1600); }, 60); }
+// the server's mural: on entering, when anyone (or a helper) paints, when it's finished, and when the next one comes in
+function netMural(m){
+  if (m.t === "mural") { const was = netMuralM;
+    netMuralM = { m: m.m, painted: m.painted, n: m.n, bots: m.bots, ...(m.doneIn ? { doneAt: Date.now() - (MURAL_OPEN * 1000 - m.doneIn) } : {}) };
+    ROOMS.paint.img = muralPlate(netMuralM); if (!MW) return;
+    if (MW.M.m !== m.m) return MW.meta && MW.door ? muralNext(m.m) : muralRestart();   // a different mural: the next one fades in (or, still loading, just swap)
+    (m.bots || []).forEach(s => { const b = MW.bots.find(b => b.name === s.name); if (b && b.tx === null) { b.x = s.x; b.y = s.y; placeBot(b); } });
+    if (!MW.meta) { MW.M = netMuralM; return; }                                // still loading: it uses this when it's ready
+    const fresh = !MW.M.doneAt && netMuralM.doneAt; Object.assign(MW.M, netMuralM);
+    for (const [l, rgb] of Object.entries(m.painted)) if (!was || JSON.stringify(was.painted[l]) !== JSON.stringify(rgb)) fillRegion(+l, rgb, null);
+    if (fresh) muralDone(false, true); return; }
+  if (!MW || !MW.meta || !netMuralM) return;
+  if (m.t === "botgo") { const b = MW.bots.find(b => b.name === m.who); if (!b) return;
+    b.goal = m.l; b.tx = m.x; b.ty = m.y; return; }
+  // paint
+  const M = MW.M; M.painted[m.l] = m.rgb; if (m.first) M.n[m.who] = (M.n[m.who] || 0) + 1;
+  fillRegion(m.l, m.rgb, [m.x, m.y]); splash(m.x, m.y, m.rgb);
+  if (m.who === NET.me && m.first) paintOrbs(m.x, m.y);
+  if (MURAL_BOTS_OF(m.who)) muralBadges(); }
+function muralRestart(){ document.querySelectorAll(".mpaint,.mwall,.mpot,.mbot,.mdoor,.mcount,.mbadge").forEach(e => e.remove());
+  $("bg").src = $("bandbg").src = "assets/" + ROOMS.paint.img + BUST; muralEnter(); }
+const MURAL_BOTS_OF = who => BOTS.some(b => b.name === who);
 

@@ -103,7 +103,7 @@ const ITEMS = {
   pet_blacksquirrel:{name:"Black Squirrel Pet (RARE)",kind:"pet"},
   tomato:{name:"Tomato",kind:"collectable",desc:"Picked in the Tomato Cave. Every tomato is worth 5 orbs."},
   golden_tomato:{name:"Golden Tomato",kind:"collectable",desc:"A rare Golden Tomato! Worth 20 orbs."},
-  bee_costume:{name:"Bee Costume",kind:"costume",desc:"Wear it to fly! In Timber Town, Buzz Market, Lazy Lagoon, Jigsaw Cavern and Top Tree, click the bee button to take off. Bees can also get into BusyBeez."},
+  bee_costume:{name:"Bee Costume",kind:"costume",desc:"Wear it to fly! In Timber Town, Buzz Market, Lazy Lagoon, Jigsaw Cavern and Moonlit Falls, click the bee button to take off. Bees can also get into BusyBeez."},
   duck_costume:{name:"Duck Costume",kind:"costume",desc:"Wear it to swim! Ducks can paddle out on the water in Lazy Lagoon and Jungle Falls, and go fishing."},
   lion_costume:{name:"Lion Costume",kind:"costume",desc:"A lion suit with a big mane and a tufted tail. Roar!"},
   goldenlion_costume:{name:"Golden Lion Costume (RARE)",kind:"costume",desc:"A rare, shining golden lion suit."},
@@ -118,7 +118,7 @@ const ITEMS = {
   invisible_cloak:{name:"Invisible Cloak",kind:"costume",desc:"Wear it and you can hardly be seen!"},
   space_suit:{name:"Space Suit",kind:"costume",desc:"Wear it to board the rocket at the Launch Pad and blast off to Moonbase Alfalfa."},
   chest_key:{name:"Chest Key",kind:"collectable",desc:"Opens a treasure chest: the lost one in the Cave, or the one in the Corridor."},
-  conker:{name:"Conker",kind:"collectable",desc:"A shiny conker from the top of the Jungle Falls tree."}
+  conker:{name:"Conker",kind:"collectable",desc:"A shiny conker. Take it to the Conkers stand at Tree Top to play (it breaks if you lose)!"}
 };
 const ICON = {lion_seed:"🦁", lion_costume:"🦁", goldenlion_costume:"🦁", squirrel_seed:"🐿️", squirrel_costume:"🐿️", blacksquirrel_costume:"🐿️", polar_seed:"🐻‍❄️", polarbear_costume:"🐻‍❄️", devil_seed:"😈", devil_costume:"😈", frank_seed:"🧟", frank_costume:"🧟", santa_seed:"🎅", santa_costume:"🎅", bumble_seed:"🐝", bumblebee_costume:"🐝", boat_seed:"⛵", boat_costume:"⛵", invisible_seed:"👻", invisible_cloak:"👻", broomstick:"🧹", santa_hat:"🎅", apple_pie:"🥧", smoothie:"🥤", dragon_costume:"🐉", fish_costume:"🐟", petal_dress:"🌸", chairs_seed:"🪑", flower_seed:"🌸", fruit_seed:"🍎", cookie_seed:"🍪", coffee_seed:"☕", tea_seed:"🍵", pet_seed:"🐾",
   chair:"🪑", table:"🪵", flower_red:"🌹", flower_blue:"🪻", flower_star:"🌟", apple_tree:"🌳", fruit_basket:"🧺",
@@ -129,15 +129,16 @@ const KIND_DESC = {seed:"Plant it in your Garden and see what grows!", plant:"So
   machine:"A machine for your House.", collectable:"", costume:"Something to wear."};
 // the tomato plant: round fruit with a curly stem, leaves at its foot and roots (as in the Tomato Cave)
 function tomatoSVG(gold){ const id="tg"+(gold?"g":"r")+Math.random().toString(36).slice(2,7),
-  c = gold ? ["#fffbd0","#ffd21e","#c98a00","#7a5200"] : ["#ff9a6a","#ef2b16","#b5160b","#6e0a05"];
+  c = gold ? ["#fffbd0","#ffd21e","#c98a00","#7a5200"] : ["#ffa77a","#ee3a17","#bf1a0b","#6e0d05"];   // the original's orange-red
   return `<svg viewBox="0 0 60 80"><defs><radialGradient id="${id}" cx="38%" cy="34%" r="70%"><stop offset="0" stop-color="${c[0]}"/>
    <stop offset=".35" stop-color="${c[1]}"/><stop offset=".8" stop-color="${c[2]}"/><stop offset="1" stop-color="${c[3]}"/></radialGradient></defs>
-   <g stroke="#5a3514" stroke-width="2.6" stroke-linecap="round" fill="none"><path d="M30 62 Q22 70 13 76"/><path d="M30 62 Q26 72 22 79"/>
-   <path d="M30 62 L30 79"/><path d="M30 62 Q35 72 39 79"/><path d="M30 62 Q38 70 47 76"/></g>
-   <circle cx="30" cy="37" r="23" fill="url(#${id})"/>
+   <g stroke="#5a3514" stroke-width="2.6" stroke-linecap="round" fill="none"><path d="M30 68 Q22 73 13 78"/><path d="M30 68 Q26 74 22 80"/>
+   <path d="M30 68 L30 80"/><path d="M30 68 Q35 74 39 80"/><path d="M30 68 Q38 73 47 78"/></g>
+   <path d="M27 56h6l1 13h-8z" fill="#6b4220" stroke="#4a2c12" stroke-width="1.2"/>
+   <path d="M30 19C39 12 55 16 55 35C55 52 43 59 30 59C17 59 5 52 5 35C5 16 21 12 30 19Z" fill="url(#${id})" stroke="${c[3]}" stroke-width=".8"/>
    <ellipse cx="22" cy="27" rx="8" ry="5.5" fill="#fff" opacity=".45" transform="rotate(-25 22 27)"/>
-   <g fill="#3f9a2c" stroke="#1f5e16" stroke-width="1"><path d="M30 60 Q14 58 12 46 Q24 48 30 58Z"/><path d="M30 60 Q46 58 48 46 Q36 48 30 58Z"/>
-   <path d="M30 61 Q22 52 25 42 Q31 50 30 60Z"/><path d="M30 61 Q38 52 35 42 Q29 50 30 60Z"/></g>
+   <g fill="#2f7d27" stroke="#164c14" stroke-width="1"><path d="M30 61 Q10 60 6 41 Q18 50 30 56Z"/><path d="M30 61 Q50 60 54 41 Q42 50 30 56Z"/>
+   <path d="M30 61 Q15 54 16 40 Q25 50 30 58Z"/><path d="M30 61 Q45 54 44 40 Q35 50 30 58Z"/></g>
    <path d="M31 15 Q33 6 40 5 Q47 5 46 11 Q45 15 41 13" fill="none" stroke="#3f9a2c" stroke-width="3" stroke-linecap="round"/>
    ${gold?'<g fill="#fff"><path class="spk" d="M48 22l1.5 4 4 1.5-4 1.5-1.5 4-1.5-4-4-1.5 4-1.5z"/><path class="spk s2" d="M14 40l1 3 3 1-3 1-1 3-1-3-3-1 3-1z"/></g>':""}</svg>`; }
 const seedImg = id => { const it=ITEMS[id]; return `<img class="seedimg" src="assets/seeds/${it.img}.png" alt="" style="${it.hue?`filter:hue-rotate(${it.hue}deg) saturate(1.2)`:""}">`; };
@@ -197,10 +198,11 @@ function isWinter(){ if(state.seasonMode!=="auto") return state.seasonMode==="wi
 const variantOf = R => Object.assign({}, R, (isNight()&&R.night)||{}, (isWinter()&&R.winter)||{});
 const PEPE_LINES = ["Hoo-hoo! You found me!","Hoo! Nice to see you!","Twit-twoo! Over here!","Hoo! Keep looking, I'm everywhere!"];
 
-function save(){ localStorage.setItem("gpw_save", JSON.stringify({orbs:state.orbs, inv:state.inv,
+function save(){ localStorage.setItem("gpw_save", JSON.stringify({orbs:state.orbs, inv:state.inv, stall:state.stall||null,
   pepe:[...state.pepeFound], conkerWins:state.conkerWins, quiz:[...state.quizDone], wearing:state.wearing, hat:state.hat, look:state.look, name:state.name, home:state.home, homeLocked:state.homeLocked, garden:state.garden, pet:state.pet, stone:state.stone, stoneNext:state.stoneNext, stats:state.stats, moleDone:state.moleDone, moleTold:state.moleTold, track:state.track, disco:state.disco, discoBest:state.discoBest, kennels:state.kennels, petMood:state.petMood, moodT:state.moodT, kXP:state.kXP, ev:state.ev, eventMode:state.eventMode, music:state.music, noTips:state.noTips, trophies:state.trophies, petXP:state.petXP, petSurprise:state.petSurprise, conkerAt:state.conkerAt, dug:state.dug, char:state.char, sound:state.sound, timeMode:state.timeMode, seasonMode:state.seasonMode})); }
 function load(){ try{ const s = JSON.parse(localStorage.getItem("gpw_save")); if(!s) return;
   state.orbs=s.orbs; state.inv=s.inv||[]; state.pepeFound=new Set(s.pepe||[]);
+  if(s.stall&&s.stall.item) state.inv.push(s.stall.item); state.stall=null; state.stallSlot=null;   // a thing left on a market stall comes back
   state.conkerWins=s.conkerWins||0; state.quizDone=new Set(s.quiz||[]); state.wearing=s.wearing||null; state.hat=s.hat||null; state.look=s.look||{}; state.home=s.home||[]; state.homeLocked=!!s.homeLocked; if(s.name) state.name=s.name;
   if(s.garden) state.garden=s.garden; state.pet=s.pet||null; state.stone=s.stone||null; state.stoneNext=s.stoneNext||0; state.stats=s.stats||{}; state.moleDone=s.moleDone||[]; state.moleTold=s.moleTold||[]; state.track=s.track||null; state.disco=s.disco||{}; state.discoBest=s.discoBest||{}; state.kennels=s.kennels||[null]; state.petMood=s.petMood||{}; state.moodT=s.moodT||0; state.kXP=s.kXP||0; state.ev=s.ev||{}; state.eventMode=s.eventMode||"auto"; state.music=(!s.music||s.music==="video1")?"garden":s.music; state.noTips=!!s.noTips; state.trophies=s.trophies||{}; state.petXP=s.petXP||{}; state.petSurprise=s.petSurprise||[]; state.conkerAt=s.conkerAt||0; state.dug=s.dug||{}; if(s.char) state.char=s.char;
   if(s.sound===false) state.sound=false; if(s.timeMode) state.timeMode=s.timeMode; if(s.seasonMode) state.seasonMode=s.seasonMode; }catch(e){} }
@@ -218,6 +220,34 @@ function inPoly(x,y,poly){ if(!poly||!poly.length) return false;
   let inside=false; for(let i=0,j=poly.length-1;i<poly.length;j=i++){
   const [xi,yi]=poly[i],[xj,yj]=poly[j];
   if(((yi>y)!==(yj>y)) && (x < (xj-xi)*(y-yi)/(yj-yi)+xi)) inside=!inside; } return inside; }
+
+// ---- walking on a valid path: a straight line when it stays on the floor, otherwise a route over the floor you're on
+//      (A* on a small grid), pulled tight so you don't zigzag ----
+const floorOf=(R,x,y)=>R.zones ? (R.zones[zoneAt(R,x,y)]||R.walk) : R.walk;
+const goalOf=()=>state.path ? state.path[state.path.length-1] : [state.tx,state.ty];
+function segOK(a,b,poly){ const n=Math.ceil(Math.hypot(b[0]-a[0],(b[1]-a[1])*.5625)/.5)||1;
+  for(let i=1;i<n;i++){ const t=i/n; if(!inPoly(a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,poly)) return false; } return true; }
+function findPath(a,b,poly){ if(segOK(a,b,poly)) return [b];
+  const GX=1.25, GY=2, W=Math.round(100/GX)+1, H=Math.round(100/GY)+1, ok=new Uint8Array(W*H);
+  for(let j=0;j<H;j++) for(let i=0;i<W;i++) ok[j*W+i]=inPoly(i*GX,j*GY,poly)?1:0;
+  const cell=([x,y])=>{ const k=Math.round(y/GY)*W+Math.round(x/GX); if(ok[k]) return k; let best=-1,bd=1e9;
+    for(let q=0;q<W*H;q++) if(ok[q]){ const d=Math.hypot(q%W*GX-x,((q/W|0)*GY-y)*.5625); if(d<bd){ bd=d; best=q; } } return best; };
+  const s=cell(a), g=cell(b); if(s<0||g<0) return [b];
+  const cost=new Float32Array(W*H).fill(Infinity), from=new Int32Array(W*H).fill(-1), open=[s]; cost[s]=0;
+  const h=k=>Math.hypot((k%W-g%W)*GX,((k/W|0)-(g/W|0))*GY*.5625);
+  while(open.length){ let bi=0; for(let q=1;q<open.length;q++) if(cost[open[q]]+h(open[q])<cost[open[bi]]+h(open[bi])) bi=q;
+    const k=open.splice(bi,1)[0]; if(k===g) break; const i=k%W, j=k/W|0;
+    for(let dj=-1;dj<=1;dj++) for(let di=-1;di<=1;di++){ const ii=i+di, jj=j+dj, n=jj*W+ii;
+      if((!di&&!dj)||ii<0||jj<0||ii>=W||jj>=H||!ok[n]) continue;
+      const c=cost[k]+Math.hypot(di*GX,dj*GY*.5625); if(c<cost[n]){ if(cost[n]===Infinity) open.push(n); cost[n]=c; from[n]=k; } } }
+  if(g!==s && from[g]<0) return [b];
+  const pts=[]; for(let k=g;k!==s&&k>=0;k=from[k]) pts.unshift([k%W*GX,(k/W|0)*GY]); pts.push(b);
+  const out=[]; let cur=a, i=0;
+  while(i<pts.length){ let j=pts.length-1; while(j>i && !segOK(cur,pts[j],poly)) j--; out.push(pts[j]); cur=pts[j]; i=j+1; }
+  return out; }
+function walkTo(x,y){ const R=ROOMS[state.room]; state.path=null;
+  if(!R || flying()){ state.tx=x; state.ty=y; return; }
+  const p=findPath([state.x,state.y],[x,y],floorOf(R,state.x,state.y)); [state.tx,state.ty]=p[0]; state.path=p.length>1 ? p : null; }
 
 // ---- rooms & exits ----
 // ---- travel: circle wipe between rooms (cream iris + "Loading..." orb), rocket flight Launch Pad <-> Moonbase ----
@@ -273,6 +303,7 @@ function useExit(e, el){
   setTimeout(()=>{ el.classList.remove("used");
     if(e.to) go(e.to);
     else if(e.act==="shop") openShop();
+    else if(e.act==="stalls") stallEnter();
     else if(e.act==="game") e.game==="busybee" ? openBusyBee() : openGame(e.game);
     else if(e.act==="chest") openChest();
     else if(e.act==="jigwall") jigWall();
@@ -280,23 +311,55 @@ function useExit(e, el){
     else if(e.act==="compost") compost();
     else if(e.act==="rocket") boardRocket();
     else if(e.act==="fish") goFishing();
+    else if(e.act==="santa") grottoSanta();
+    else if(e.act==="tdoor") tomatoDoor(e);
     else if(e.act==="note") toast(e.msg); }, 280); }
 // ---- tomatoes: click to pick (+5 orbs, rarely a Golden Tomato for +20); each plant regrows a while later ----
 const tomatoes={}; // "room:i" -> {at: when it is ripe again, gold}
-function placeTomatoes(R){ (R.tomatoes||[]).forEach((t,i)=>{ const s=tomatoes[state.room+":"+i] ||= {at:0, gold:Math.random()<1/12};
+function placeTomatoes(R){ (R.tomatoes||[]).forEach((t,i)=>{ const s=tomatoes[state.room+":"+i] ||= {at:0, gold:netTomOn()?false:Math.random()<1/12};
   if(Date.now()>=s.at) addTomato(i,t,s,false); }); }
 function addTomato(i,[x,y,h],s,grow){ const d=document.createElement("div"), W=h*.75/10, Hh=h/5.625;
   d.className="tomato"+(s.gold?" gold":"")+(grow?" grow":""); d.dataset.i=i;
   d.style.cssText=`left:${x/10-W/2}%;top:${y/5.625-Hh}%;width:${W}%;height:${Hh}%`;
   d.innerHTML=tomatoSVG(s.gold)+`<span class="tip">${s.gold?"A Golden Tomato!":"Pick the tomato"}</span>`;
-  d.onclick=ev=>{ ev.stopPropagation(); pickTomato(d,s); }; $("npcs").appendChild(d); }
+  d.onclick=ev=>{ ev.stopPropagation(); goPick(d,s,x/10,y/5.625); }; $("npcs").appendChild(d); }
+const GIANT_NO="You're a Tomato Monster! You can't pick tomatoes until you change back.";
+function touching(el){ const a=$("avatar").getBoundingClientRect(), t=el.getBoundingClientRect();   // your body: the middle of your box, not its empty edges
+  return a.left+a.width*.25<t.right && a.right-a.width*.25>t.left && a.top+a.height*.15<t.bottom && a.bottom>t.top; }
+function goPick(d,s,bx,by){ if(Date.now()<(state.giantUntil||0)) return toast(GIANT_NO);
+  reach(d,bx,by,()=>pickTomato(d,s),"You can't reach that tomato from here."); }
+// walk over to a thing on the floor (on a valid path, to the spot on your floor nearest it) and act when you touch it
+function reach(d,bx,by,done,far){ const R=ROOMS[state.room], poly=floorOf(R,state.x,state.y); let best=null, bd=1e9;
+  for(let yy=0;yy<=100;yy+=1) for(let xx=0;xx<=100;xx+=1) if(inPoly(xx,yy,poly)){ const q=Math.hypot(xx-bx,(yy-by)*.5625); if(q<bd){ bd=q; best=[xx,yy]; } }
+  if(!best || bd>5) return toast(far+" Try one of the doors!");
+  clearInterval(reach.w); if(touching(d)) return done();
+  walkTo(best[0],best[1]); const goal=goalOf().join(), t0=Date.now();
+  reach.w=setInterval(()=>{ if(!d.isConnected || goalOf().join()!==goal || Date.now()-t0>15000) return clearInterval(reach.w);
+    if(touching(d)){ clearInterval(reach.w); done(); } }, 60); }
 function pickTomato(d,s){ if(state.inv.length>=200) return toast("Inventory full (200)!");
+  if(Date.now()<(state.giantUntil||0)) return toast(GIANT_NO);
+  if(netTomOn() && !d._ok){ if(d._asked) return; d._asked=true; return netSend({t:"pick", i:+d.dataset.i}); }   // online: the server says if it's still there
+  if(d._ok!==undefined) s.gold=d._gold;
   const orbs=s.gold?20:5; state.orbs+=orbs; state.inv.push({id:s.gold?"golden_tomato":"tomato"});
   toast(s.gold?"WOW! A Golden Tomato!! +20 orbs":"You Picked up a Tomato!! +5 orbs");
   const p=document.createElement("div"); p.className="plus"; p.textContent="+"+orbs; p.style.left=(parseFloat(d.style.left)+parseFloat(d.style.width)/2)+"%"; p.style.top=d.style.top;
   $("npcs").appendChild(p); setTimeout(()=>p.remove(),1200);
   d.classList.add("picked"); setTimeout(()=>d.remove(),450);
-  s.at=Date.now()+(40+Math.random()*50)*1000; s.gold=Math.random()<1/12; refreshHUD(); save(); }
+  if(!netTomOn()){ s.at=Date.now()+(28+Math.random()*32)*1000; s.gold=Math.random()<1/12; } refreshHUD(); save();
+  if(state.room==="tomatocave" && !netTomOn()) meterSteal(); }   // online the server fills the meter for each pick
+// online, a room's tomatoes come from the server, so everyone sees the same ones (server.js pick/toms)
+const netTomOn = () => !!(NET.on && NET.me && NET.ws);
+function netTomato(m){ const R=ROOMS[state.room]; if(!R||!R.tomatoes) return;
+  const el = i => document.querySelector(`.tomato[data-i="${i}"]:not(.picked)`);
+  if(m.t==="toms"){ if(m.room!==netRoomKey()) return; const now=Date.now();
+    R.tomatoes.forEach((t,i)=>{ const v=m.s[i]; tomatoes[state.room+":"+i] = v ? {at:now+v.in, gold:v.gold} : {at:0, gold:false}; });
+    document.querySelectorAll(".tomato:not(.picked)").forEach(d=>d.remove()); placeTomatoes(R); return; }
+  const s=tomatoes[state.room+":"+m.i]; if(!s) return;
+  if(m.t==="tom"){ s.at=Date.now()+m.in; s.gold=m.gold; const d=el(m.i); if(d){ d.classList.add("picked"); setTimeout(()=>d.remove(),450); } return; }
+  // picked: the server's answer to your own pick
+  const d=document.querySelector(`.tomato[data-i="${m.i}"]`); if(!d) return; d._asked=false;
+  if(!m.ok){ toast("Too slow! Someone else picked that tomato."); d.classList.add("picked"); setTimeout(()=>d.remove(),450); return; }
+  d._ok=true; d._gold=m.gold; d.classList.remove("picked"); pickTomato(d,s); }
 // exits: you walk (or swim) to the sign, door or arrow first, and only go through once you touch it.
 // Click somewhere else on the way and you've changed your mind: you stay. (the check is in the movement loop)
 let exitWalk=null;
@@ -305,7 +368,9 @@ function exitSpot(e){ const R=variantOf(ROOMS[state.room]);
   const x = e.r ? (e.r[0]+e.r[2])/20 : ({left:0,right:100}[e.edge] ?? e.at),
         y = e.r ? e.r[3]/5.625+1     : ({top:0,bottom:100}[e.edge] ?? e.at);
   return inPoly(x,y,R.walk) ? [x,y] : nearestFloor(R,x,y); }
-function walkToExit(e, el){ const [x,y]=exitSpot(e); el.classList.add("used"); state.tx=x; state.ty=y; exitWalk={e,el,x,y}; }
+const zoneAt=(R,x,y)=>R.zones ? R.zones.findIndex(z=>inPoly(x,y,z)) : 0;
+const NO_WAY="You can't walk there from here. Try one of the doors!";
+function walkToExit(e, el){ const [x,y]=exitSpot(e); const R=ROOMS[state.room]; if(zoneAt(R,x,y)!==zoneAt(R,state.x,state.y)) return toast(NO_WAY); el.classList.add("used"); walkTo(x,y); exitWalk={e,el,x,y}; }
 function touchesExit(w){ const r=w.e.r; if(Math.hypot(state.x-w.x,state.y-w.y)<1.2) return true;
   return !!r && state.x>=r[0]/10 && state.x<=r[2]/10 && state.y>=r[1]/5.625 && state.y<=r[3]/5.625+2; }
 function enterRoom(key){ const R = variantOf(ROOMS[key]); let [sx,sy]=ROOMS[key].start||[50,88];
@@ -328,6 +393,10 @@ function enterRoom(key){ const R = variantOf(ROOMS[key]); let [sx,sy]=ROOMS[key]
         const X2=a1/10, Y2=b1/5.625, W2=(a2-a1)/10, H2=(b2-b1)/5.625, l2=document.createElement("i"); l2.className="lit";
         l2.style.cssText=`background-image:url('${src}');background-size:${10000/W2}% ${10000/H2}%;background-position:${X2/(100-W2)*100}% ${Y2/(100-H2)*100}%`;
         p.appendChild(l2); d.appendChild(p); }
+      if(e.hatch){ const clip=`polygon(${e.hatch.map(([a,b])=>a+"% "+b+"%").join(",")})`, hole=document.createElement("i"), lid=document.createElement("i");
+        d.classList.add("hatch"); hole.className="hole"; lid.className="lid"; hole.style.clipPath=lid.style.clipPath=clip;
+        lid.style.cssText+=`;background-image:url('${src}');background-size:${lit.style.backgroundSize};background-position:${lit.style.backgroundPosition}`;
+        d.append(hole, lid); }
     } else {
       d.className="exit edge edge-"+e.edge;
       d.style[(e.edge==="left"||e.edge==="right")?"top":"left"] = e.at+"%";
@@ -359,6 +428,7 @@ function markCaves(src){ const im=new Image(); im.onload=()=>{ if(!$("bg").src.e
     d.classList.toggle("cave", dark/(px.length/4) > 0.28); } }; im.src=src; }
 
 // ---- Pepe the owl: the original owl art, cut out of the room and animated ----
+const PEPE_TIPS={treetop:"Hoo! Click one of the stands to play: Conkers or Rock, Paper, Scissors! For Conkers you need a conker, so pick one up off the floor first. Want to play a friend? Pick a game in the Games menu, and they click your badge!"};
 function placePepe(R){ const old=document.querySelector(".pepe"); if(old) old.remove();
   const k=plateOf(R), b=PEPE[k]; if(!b) return;
   const d=document.createElement("div"); d.className="pepe";
@@ -374,8 +444,9 @@ function placePepe(R){ const old=document.querySelector(".pepe"); if(old) old.re
 function talkPepe(d){ d.classList.remove("hop"); void d.offsetWidth; d.classList.add("hop");
   const first=!state.pepeFound.has(state.room); state.pepeFound.add(state.room);
   const n=state.pepeFound.size, sayEl=d.querySelector(".pepesay");
-  sayEl.textContent = first ? PEPE_LINES[n%PEPE_LINES.length] : "Hoo! You already found me here!";
-  sayEl.classList.add("show"); clearTimeout(sayEl._h); sayEl._h=setTimeout(()=>sayEl.classList.remove("show"),2600);
+  const tip=PEPE_TIPS[state.room];   // where there's something to do, he tells you how
+  if(tip) npcSay(d, tip, 9); else { sayEl.textContent = first ? PEPE_LINES[n%PEPE_LINES.length] : "Hoo! You already found me here!";
+  sayEl.classList.add("show"); } clearTimeout(sayEl._h); sayEl._h=setTimeout(()=>sayEl.classList.remove("show"),2600);
   if(first){ toast(n>=PEPE_TOTAL ? "PEPE QUEST COMPLETE! You found Pepe everywhere!" : "Found Pepe: "+n+"/"+PEPE_TOTAL+" locations");
     if(n>=PEPE_TOTAL){ state.orbs+=250; } }
   refreshHUD(); save(); }
@@ -418,7 +489,7 @@ for(const s of HUD_SPOTS){ const d=document.createElement("div"); d.className="h
   d.innerHTML=(s.art==="garden"?GARDEN_BTN:s.art==="fly"?FLY_BTN:"")+`<span class="tip${s.cx>2400?" tr":""}">${s.tip}</span>`;
   d.onclick=ev=>{ev.stopPropagation(); const wasOpen=false; closePanels(); s.fn();}; $("hudbar").appendChild(d); }
 $("chatin").addEventListener("keydown", e=>{ if(e.key!=="Enter") return; const t=$("chatin").value.trim();
-  if(t){ if(chatOK(t)) say(t); else toast(CHAT_OOPS); $("chatin").value=""; } $("chatin").blur(); });
+  if(t){ if(chatOK(t)){ say(t); quizHear(t); } else toast(CHAT_OOPS); $("chatin").value=""; } $("chatin").blur(); });
 
 // ---- inventory ("My Stuff"): parchment card like the original's, item grid by category, stacked counts ----
 const INV_TABS=[["All Items",null],["Seeds","seed"],["Plants","plant"],["Furniture","furniture"],["Food","food"],["Pets","pet"],["Machines","machine"],["Collectables","collectable"],["Costumes","costume"]];
@@ -437,7 +508,7 @@ function renderInv(){ const [tn,kind]=INV_TABS[invTabI], P=20; $("invtab").textC
 function renderInvDetail(){ const el=$("invdetail"), x=invStacks().find(q=>q.id===invSel);
   if(!x){ invSel=null; el.innerHTML=`<img class="me" src="assets/sprites/${state.char}" alt=""><p><b>${state.inv.length}</b> / 200 items</p><button class="hbtn" onclick="openCard()">My Card</button><p class="hint">${state.inv.length
     ? "Click an item to look at it." : "Your bag is empty. Buy seeds at Alf's Shop in Buzz Market, or pick tomatoes in the Tomato Cave!"}</p>`; return; }
-  const it=x.it, acts=[]; if(it.kind==="seed") acts.push(`<button class="hbtn" onclick="invUse('plant')">Plant</button>`);
+  const it=x.it, acts=[]; const sell=stallSellUI(x); if(sell) acts.push(sell); if(it.kind==="seed") acts.push(`<button class="hbtn" onclick="invUse('plant')">Plant</button>`);
   if(it.kind==="food") acts.push(`<button class="hbtn" onclick="invUse('eat')">Eat</button>`+(state.pet?` <button class="hbtn" onclick="invUse('feed')">Feed my pet</button>`:""));
   if(it.kind==="pet") acts.push(inKennel(x.id) ? `<button class="hbtn" onclick="openKennels()">In a kennel: Kennels</button>` : `<button class="hbtn" onclick="invUse('walk')">${state.pet===x.id?"Put away":"Walk with me"}</button> <button class="hbtn" onclick="openKennels()">Kennels</button>`);
   if(it.kind==="costume") acts.push(`<button class="hbtn" onclick="invUse('wear')">${state.wearing===x.id||state.hat===x.id?"Take off":"Wear"}</button>`);
@@ -445,7 +516,7 @@ function renderInvDetail(){ const el=$("invdetail"), x=invStacks().find(q=>q.id=
     <p>${it.desc||KIND_DESC[it.kind]||""}</p><div>${acts.join(" ")}</div><button class="link" onclick="invSel=null;renderInv()">◀ Back</button>`; }
 function invUse(a){ const i=state.inv.findIndex(x=>x.id===invSel), it=ITEMS[invSel]; if(i<0) return;
   if(a==="wear"){ const slot=it.hat?"hat":"wearing", on = state[slot]!==invSel; state[slot] = on ? invSel : null; setChar(state.char); save(); renderInv();
-    return toast(!on ? "You took off the "+it.name+"." : invSel==="bee_costume" ? "You put on the Bee Costume. Bzzz! In Timber Town, Buzz Market, Lazy Lagoon, Jigsaw Cavern and Top Tree, click the bee button to fly!"
+    return toast(!on ? "You took off the "+it.name+"." : invSel==="bee_costume" ? "You put on the Bee Costume. Bzzz! In Timber Town, Buzz Market, Lazy Lagoon, Jigsaw Cavern and Moonlit Falls, click the bee button to fly!"
       : invSel==="duck_costume" ? "Quack! You're a duck. Click the water in Lazy Lagoon or Jungle Falls to swim, and go fishing!"
       : invSel==="space_suit" ? "You put on the Space Suit. Now you can board the rocket at the Launch Pad!" : "You put on the "+it.name+"!"); }
   if(a==="walk"){ state.pet = state.pet===invSel ? null : invSel; placePet(); save(); renderInv();
@@ -472,16 +543,35 @@ function openChat(){ if(state.safeServer) return toast("SAFE SERVER: chat is dis
   const s=$("chat"); s.classList.remove("hidden"); const g=$("chatphrases"); g.innerHTML="";
   for(const p of SAFE_CHAT){ const b=document.createElement("button"); b.className="hbtn"; b.textContent=p;
     b.onclick=()=>{ say(p); s.classList.add("hidden"); }; g.appendChild(b); } }
-function openEmotes(){ const s=$("emotes"); s.classList.remove("hidden"); const g=$("emotegrid"); g.innerHTML="";
-  for(const e of EMOTES){ const b=document.createElement("button"); b.textContent=e;
+// Emotes and Games drop down from their buttons in the top bar, made like My Stuff: slots on a parchment page
+function openEmotes(){ const s=$("emotes"), open=!s.classList.contains("hidden"); closePanels(); if(open) return;
+  s.classList.remove("hidden"); const g=$("emotegrid"); g.innerHTML="";
+  for(const e of EMOTES){ const b=document.createElement("button"); b.className="slot"; b.textContent=e;
     b.onclick=()=>{ say(e,true); s.classList.add("hidden"); }; g.appendChild(b); } }
-function openGames(){ $("games").classList.remove("hidden"); }
+// Games: ask someone here to Rock, Paper, Scissors or Conkers. Your badge shows by you; whoever clicks it plays with you.
+function openGames(){ const s=$("games"), open=!s.classList.contains("hidden"); closePanels(); if(open) return;
+  s.classList.remove("hidden"); const g=$("gamegrid"); g.innerHTML="";
+  for(const [k,G] of Object.entries(PLAY_GAMES)){ const b=document.createElement("button"); b.className="dgame";
+    b.innerHTML=`<span class="slot"><img src="assets/npc/${G.icon}${BUST}" alt=""></span><span class="caption">${G.name}</span>`;
+    b.onclick=()=>gameEmote(k); g.appendChild(b); } }
 function openSettings(){ refreshHUD(); $("settings").classList.remove("hidden"); }
 function toggleSound(){ state.sound=!state.sound; refreshHUD(); save(); toast("Sound "+(state.sound?"on":"off"));
   const p=document.querySelector("#gamebox ruffle-player"); if(p) p.volume = state.sound?1:0; }
 function say(text, big){ const b=$("bubble"); b.textContent=text; b.classList.toggle("big", !!big); b.classList.add("show");
   clearTimeout(b._h); b._h=setTimeout(()=>b.classList.remove("show"),3000); }
-function openMap(){ $("mapov").classList.remove("hidden"); }
+// the map's places: [room, x1,y1,x2,y2] in the island picture (993 x 833 px), later ones on top. Only one screenshot of
+// the original map survives (the mouse on the Disco), so where each place sits is read from the picture itself.
+// placed by the player who played the original (2026-12-13); later entries sit on top where boxes touch
+const MAP_SPOTS = [["house",201,430,406,572],["lagoon",736,377,900,492],["disco",487,655,745,802],["moonbase",145,25,322,197],
+  ["treetop",439,63,615,208],["paint",665,76,854,243],["jigsaw",645,240,750,405],["boatdrop",489,244,631,320],["jungle",438,319,627,399],
+  ["market",370,385,541,489],["town",449,484,682,618],["garden",425,495,500,578]];
+function openMap(){ const isle=$("mapisle"), here=()=>{ $("mapname").textContent=ROOMS[state.room].name; };
+  if(!isle.querySelector(".mapspot")) for(const [k,x1,y1,x2,y2] of MAP_SPOTS){ const d=document.createElement("div"); d.className="mapspot";
+    d.style.cssText=`left:${x1/9.93}%;top:${y1/8.33}%;width:${(x2-x1)/9.93}%;height:${(y2-y1)/8.33}%`;
+    d.onmouseenter=()=>{ $("mapname").textContent=ROOMS[k].name; }; d.onmouseleave=here;
+    d.onclick=()=>{ closeMap(); if(k!==state.room) go(k); }; isle.appendChild(d); }
+  here(); $("mapov").classList.remove("hidden"); }
+function closeMap(){ $("mapov").classList.add("hidden"); }
 function applyDayNight(){ const R=ROOMS[state.room]; // rooms with their own night plate need no blue tint
   const tint = isNight() && !(R && ((R.night&&R.night.img) || R.nightOnly));
   $("tint").style.background = tint ? "rgba(10,15,60,.32)" : "rgba(0,0,0,0)"; }
@@ -511,11 +601,14 @@ function playPay(t0){ const s=(Date.now()-t0)/1000; if(!t0||s<15) return 0; cons
 setInterval(()=>{ const dx=state.tx-state.x, dy=state.ty-state.y, d=Math.hypot(dx,dy);
   const av=$("avatar"), moving=d>0.35; av.classList.toggle("walk", moving);
   const Rm=ROOMS[state.room]; av.classList.toggle("swim", !!(Rm&&Rm.water&&isDuck()&&!flying()&&inPoly(state.x,state.y,Rm.water)&&!inPoly(state.x,state.y,Rm.walk)));
-  if(moving){ const sp=Math.min(d,flying()?2.1:1.5); state.x+=dx/d*sp; state.y+=dy/d*sp; if(Math.abs(dx)>0.2) state.facing=dx<0?-1:1;
+  if(moving){ const sp=Math.min(d,flying()?2.1:1.3); state.x+=dx/d*sp; state.y+=dy/d*sp; if(Math.abs(dx)>0.2) state.facing=dx<0?-1:1;
     // which way you face: walking up the screen shows your back, down shows your front, sideways the side view
     const ax=Math.abs(dx)*10, ay=Math.abs(dy)*5.625; setView(ay>ax*1.15 ? (dy<0?"back":"front") : "side"); }
-  if(exitWalk){ const w=exitWalk;
-    if(state.tx!==w.x || state.ty!==w.y || !w.el.isConnected){ w.el.classList.remove("used"); exitWalk=null; }   // walked off another way
+  if(state.path){ const [wx,wy]=state.path[0];
+    if(state.tx!==wx || state.ty!==wy) state.path=null;                                 // sent somewhere else
+    else if(!moving){ state.path.shift(); if(state.path.length) [state.tx,state.ty]=state.path[0]; else state.path=null; } }
+  if(exitWalk){ const w=exitWalk, [gx,gy]=goalOf();
+    if(gx!==w.x || gy!==w.y || !w.el.isConnected){ w.el.classList.remove("used"); exitWalk=null; }   // walked off another way
     else if(touchesExit(w)){ exitWalk=null; w.el._walked=true; useExit(w.e, w.el); } }
   av.style.left=state.x+"%"; av.style.top=state.y+"%";
   const hPct=avatarH(state.y), [rw,rh]=RIG[kid()]; av.style.width=hPct*rw/rh*0.5625+"%";
@@ -523,14 +616,16 @@ setInterval(()=>{ const dx=state.tx-state.x, dy=state.ty-state.y, d=Math.hypot(d
   const b=$("bubble"); b.style.left=state.x+"%"; b.style.top=Math.max(4, state.y - hPct*1.05)+"%"; },30);
 $("room").addEventListener("click", e=>{
   if($("world").classList.contains("hidden")) return;
-  if(e.target.closest(".exit,.npc,.pepe,.panel-float,.gran,.hill,.tmon,.plant,.stone,.pet,.conker,#gtools,#seedpick,#talk,#found,#shop,#ask,#alfsay,.mwall,.mpot,.fuelplant,.fuelnest,.jigpiece,.oflower,.molehill,.molepit,.ravatar,#pcard,.kennel,#kennelwin,#discopop,.qrock,.snpc,.shunt,.pumpkin,#molewin,#jetov,#card,.furni,.hpanel,#htools")) return;
+  if(e.target.closest(".exit,.npc,.pepe,.panel-float,.gran,.hill,.tmon,.plant,.stone,.pet,.conker,#gtools,#seedpick,#talk,#found,#shop,#ask,#alfsay,.mwall,.mpot,.fuelplant,.fuelnest,.jigpiece,.oflower,.molehill,.molepit,.ravatar,.fconker,.ginv,.sboard,.drop,#pcard,.kennel,#kennelwin,#discopop,.snpc,.shunt,.pumpkin,#molewin,#jetov,#card,.furni,.hpanel,#htools")) return;
   const ar=$("avatar").querySelector(".bd").getBoundingClientRect();     // click yourself: your Player Card
   if(e.clientX>ar.left+ar.width*.2 && e.clientX<ar.right-ar.width*.2 && e.clientY>ar.top+ar.height*.08 && e.clientY<ar.bottom-ar.height*.1) return openCard();
+  if(state.stallSlot!=null) return stallDown();   // click the ground from your market stall: you hop down
   const r=$("room").getBoundingClientRect();
   const x=(e.clientX-r.left)/r.width*100, y=(e.clientY-r.top)/r.height*100;
   if(state.room==="garden" && gtool && gtool!=="water" && gtool!=="cut" && gardenClick(x,y)!==false) return;
   const R=ROOMS[state.room]; if(!R) return;
-  if(inPoly(x,y,R.walk) || (flying() && y>24 && x>2 && x<98)){ state.tx=x; state.ty=y; return; } // bees fly anywhere
+  if(R.zones && !flying() && inPoly(x,y,R.walk) && zoneAt(R,x,y)!==zoneAt(R,state.x,state.y)) return toast(NO_WAY);
+  if(inPoly(x,y,R.walk) || (flying() && y>24 && x>2 && x<98)){ walkTo(x,y); return; } // bees fly anywhere
   if(R.water && inPoly(x,y,R.water)){ if(isDuck()){ state.tx=x; state.ty=y; } else toast("Brrr, the water's deep! Wear a Duck Costume to swim (grow one from a Duck Seed at Alf's Shop)."); } });
 // fishing: ducks swim out to the fishing spot, then fish
 function goFishing(){ const R=ROOMS[state.room];
@@ -538,6 +633,10 @@ function goFishing(){ const R=ROOMS[state.room];
   const [x,y]=R.fishAt||[state.x,state.y]; state.tx=x; state.ty=y; const t0=Date.now();
   const w=setInterval(()=>{ if(Math.hypot(state.x-x,state.y-y)<1.2 || Date.now()-t0>5000 || state.tx!==x){ clearInterval(w); if(state.tx===x) openGame("fishing"); } },60); }
 document.addEventListener("keydown", e=>{ if(e.key==="Escape"){ closePanels(); MG.close(); if(!$("gameov").classList.contains("hidden")) closeGame(); if(!$("bbov").classList.contains("hidden")) closeBusyBee(); if(!$("jetov").classList.contains("hidden")) landJet(); } });
+// a brand-new game (250 orbs, empty bag), kept before anything loads: an account the server has nothing saved for starts from
+// this, never from whatever the browser had (tabs share one browser save, so that could be another account's things)
+const FRESH_SAVE = (()=>{ const had=localStorage.getItem("gpw_save"); save(); const f=localStorage.getItem("gpw_save");
+  if(had===null) localStorage.removeItem("gpw_save"); else localStorage.setItem("gpw_save", had); return f; })();
 load();
 // testing, on your own computer only: open /play/?orbs=5000 to get 5000 extra orbs (the address is cleaned up so a reload doesn't add them again)
 if(/^(localhost|127\.0\.0\.1)$/.test(location.hostname)){ const n=+new URLSearchParams(location.search).get("orbs"); if(n>0){ state.orbs+=n; save(); history.replaceState(null,"",location.pathname); } }

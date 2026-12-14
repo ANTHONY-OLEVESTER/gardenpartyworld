@@ -1,7 +1,9 @@
 // Seasonal events and their visiting characters, picked by the calendar (Settings > Event can force one):
 //  Halloween (Oct 15 - Nov 2): Franky in Timber Town plays Jumble Words; 3 right wins the Broomstick (fly anywhere outdoors). Pumpkins to click.
 //  Thanksgiving (Nov 18 - 30): the Turkey in Buzz Market lets off fireworks over the town, and hands out a feast.
-//  Christmas (Dec 1 - Jan 6): Santa's Grotto in Timber Town, a present every day; snow falls outside.
+//  Christmas (Dec 1 - Jan 6): Santa walks around Timber Town (and hands out Santa Hats); his grotto is the Tunnel
+//    (Lazy Lagoon > Cave > Tunnel, the original Christmas plate), where he gives a present every day. Snow falls in
+//    Timber Town, Buzz Market, Lazy Lagoon and Tree Top.
 //  St Patrick's (Mar 10 - 18): Mr O'Leafy in Jungle Falls hides 5 four-leaf clovers around the world.
 //  Easter (Mar 22 - Apr 25): Springo in Lazy Lagoon hides 8 eggs around the world: find them all for a Golden Egg.
 //  Spring (Apr 26 - Jun 10): Alice Greenfingers in Buzz Market gives you a seed and gardening tips.
@@ -26,10 +28,8 @@ const SNPC_SVG = {
  turkey:`<svg viewBox="0 0 120 140"><g stroke="#5a2a08" stroke-width="2">${[-60,-35,-12,12,35,60].map((a,i)=>`<ellipse cx="60" cy="40" rx="13" ry="38" fill="${["#c0392b","#e67e22","#f1c40f","#e67e22","#c0392b","#8e4a1a"][i]}" transform="rotate(${a} 60 80)"/>`).join("")}</g>
   <ellipse cx="60" cy="92" rx="32" ry="34" fill="#8a4b1c" stroke="#4a2408" stroke-width="3"/><circle cx="60" cy="54" r="17" fill="#a8622a" stroke="#4a2408" stroke-width="3"/><circle cx="54" cy="50" r="4" fill="#fff"/><circle cx="66" cy="50" r="4" fill="#fff"/><circle cx="54" cy="51" r="2"/><circle cx="66" cy="51" r="2"/>
   <path d="M56 58l4 7 4-7z" fill="#f1c40f"/><path d="M62 62q4 10-1 14" stroke="#d62a2a" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M48 124v12M72 124v12" stroke="#e6a21a" stroke-width="5"/></svg>`,
- santa:`<svg viewBox="0 0 100 160"><path d="M24 26Q40 -6 72 14l14 22-8 4-10-16z" fill="#d42a2a"/><circle cx="86" cy="40" r="7" fill="#fff"/><rect x="20" y="22" width="60" height="12" rx="6" fill="#fff"/>
-  <circle cx="50" cy="48" r="17" fill="#f6c9a4" stroke="#8a5a3a" stroke-width="2"/><circle cx="44" cy="45" r="2.6"/><circle cx="56" cy="45" r="2.6"/><circle cx="50" cy="51" r="4" fill="#e88"/>
-  <path d="M28 52q0 40 22 44 22-4 22-44-10 12-22 10-12 2-22-10z" fill="#fff" stroke="#ccc" stroke-width="2"/><path d="M14 92q-2-20 20-24h32q22 4 20 24l-2 42H16z" fill="#d42a2a" stroke="#7a1010" stroke-width="3"/>
-  <rect x="15" y="108" width="70" height="10" fill="#222"/><rect x="44" y="106" width="12" height="14" fill="#f1c40f"/><rect x="22" y="134" width="22" height="20" fill="#222"/><rect x="56" y="134" width="22" height="20" fill="#222"/></svg>`,
+ // the original game's Santa, cut out of the Christmas Tunnel plate (his boots were behind presents there: drawn in CSS)
+ santa:`<div class="spr santa"><i class="boot"></i><i class="boot"></i><img src="assets/npc/santa_body.png${window.BUST||""}" alt="Santa"></div>`,
  oleafy:`<svg viewBox="0 0 100 150"><rect x="30" y="2" width="40" height="30" fill="#1a7a2a" stroke="#0a3a12" stroke-width="3"/><rect x="18" y="28" width="64" height="8" rx="3" fill="#1a7a2a" stroke="#0a3a12" stroke-width="3"/><rect x="30" y="20" width="40" height="7" fill="#222"/><rect x="45" y="19" width="10" height="9" fill="#f1c40f"/>
   <circle cx="50" cy="52" r="16" fill="#f6c9a4" stroke="#8a5a3a" stroke-width="2"/><circle cx="44" cy="50" r="2.4"/><circle cx="56" cy="50" r="2.4"/><path d="M44 58q6 5 12 0" stroke="#222" stroke-width="2" fill="none"/>
   <path d="M32 56q-4 30 18 32 22-2 18-32-4 14-18 14t-18-14z" fill="#e0662a"/><path d="M22 92q0-14 16-14h24q16 0 16 14l-3 34H25z" fill="#1fa03a" stroke="#0a3a12" stroke-width="3"/><rect x="28" y="124" width="18" height="22" fill="#5a3a1a"/><rect x="54" y="124" width="18" height="22" fill="#5a3a1a"/></svg>`,
@@ -40,33 +40,38 @@ const SNPC_SVG = {
  alice:`<svg viewBox="0 0 100 160"><path d="M18 30Q50 4 82 30l-6 4H24z" fill="#e8c46a" stroke="#8a6a1a" stroke-width="2.5"/><circle cx="66" cy="22" r="6" fill="#ff6b9a"/><circle cx="50" cy="48" r="16" fill="#f6c9a4" stroke="#8a5a3a" stroke-width="2"/>
   <path d="M34 44q-6 24 2 34M66 44q6 24-2 34" stroke="#b4602a" stroke-width="7" fill="none" stroke-linecap="round"/><circle cx="44" cy="46" r="2.4"/><circle cx="56" cy="46" r="2.4"/><path d="M44 54q6 5 12 0" stroke="#c33" stroke-width="2" fill="none"/>
   <path d="M30 70h40l14 70H16z" fill="#5fb04a" stroke="#2a6a1a" stroke-width="3"/><rect x="36" y="86" width="28" height="22" rx="3" fill="#8a5a2b"/><path d="M84 96l10-26" stroke="#666" stroke-width="4"/><path d="M90 68l8 4-4 8" fill="#8a8a8a"/>
-  <rect x="30" y="138" width="16" height="16" fill="#3a6a2a"/><rect x="54" y="138" width="16" height="16" fill="#3a6a2a"/></svg>`,
- grotto:`<svg viewBox="0 0 160 140"><path d="M10 70L80 10l70 60z" fill="#fff" stroke="#bcd" stroke-width="3"/><rect x="22" y="64" width="116" height="72" fill="#8a4b1c" stroke="#4a2408" stroke-width="3"/>
-  <path d="M22 80h116M22 98h116M22 116h116" stroke="#5a2a08" stroke-width="2"/><path d="M58 136v-44q22-18 44 0v44z" fill="#3a1a08"/><circle cx="80" cy="110" r="22" fill="#ffd56a" opacity=".5"/>
-  ${[30,52,108,130].map((x,i)=>`<circle cx="${x}" cy="66" r="5" fill="${["#e33","#3c3","#ee3","#39f"][i]}"/>`).join("")}<text x="80" y="58" font-size="13" text-anchor="middle" fill="#c22" font-family="GardenParty,Verdana">SANTA'S GROTTO</text></svg>`};
+  <rect x="30" y="138" width="16" height="16" fill="#3a6a2a"/><rect x="54" y="138" width="16" height="16" fill="#3a6a2a"/></svg>`};
 
 const SEASON_NPC = {
   halloween:{room:"town", who:"franky", name:"Franky", at:[30,78], w:7, tip:"Franky: play Jumble Words!", talk:frankyTalk},
   thanksgiving:{room:"market", who:"turkey", name:"Turkey", at:[22,82], w:7, tip:"Turkey: Happy Thanksgiving!", talk:turkeyTalk},
-  christmas:{room:"town", who:"grotto", name:"Santa's Grotto", at:[16,73], w:19, tip:"Santa's Grotto: visit Santa!", talk:santaTalk},
+  christmas:{room:"town", who:"santa", name:"Santa", w:11.5, walks:true, facesLeft:true, tip:"Santa: ho ho ho!", talk:santaTalk},
   stpatrick:{room:"jungle", who:"oleafy", name:"Mr O'Leafy", at:[30,84], w:5.5, tip:"Mr O'Leafy: he's lost his lucky clovers!", talk:()=>huntTalk("stpatrick")},
   easter:{room:"lagoon", who:"springo", name:"Springo", at:[62,80], w:6.5, tip:"Springo: Easter egg hunt!", talk:()=>huntTalk("easter")},
   spring:{room:"market", who:"alice", name:"Alice Greenfingers", at:[22,82], w:6, tip:"Alice Greenfingers: gardening tips", talk:aliceTalk}};
-const sface = who => SNPC_SVG[who==="grotto"?"santa":who];
-
 function seasonEnter(key){ document.querySelectorAll(".snpc,.shunt,.pumpkin").forEach(e=>e.remove()); seasonFX(key);
   const ev=curEvent(); if(!ev) return; const N=SEASON_NPC[ev];
-  if(N.room===key){ const d=document.createElement("div"); d.className="snpc"; const [x,y]=N.at;
+  if(N.room===key){ const d=document.createElement("div"); d.className="snpc"; const [x,y]=N.at||randomFloor(key);
     d.style.cssText=`left:${x}%;top:${y}%;width:${N.w*scaleAt(y)}%`; d.innerHTML=SNPC_SVG[N.who]+`<span class="tip">${N.tip}</span>`;
-    d.onclick=ev2=>{ ev2.stopPropagation(); N.talk(); }; $("npcs").appendChild(d); }
+    d.onclick=ev2=>{ ev2.stopPropagation(); N.talk(); }; $("npcs").appendChild(d); if(N.walks) wander(d,key,x,y,N.w,N.facesLeft); }
   if(ev==="halloween") pumpkins(key);
   if(HUNT[ev]) huntPlace(ev,key); }
+// a character strolling about the room: a few steps to a random spot on the floor, a pause, again (stops when you talk to them)
+function wander(d,key,x,y,w,facesLeft){ d.classList.add("walker");
+  const step=()=>{ if(!d.isConnected) return; if($("talk") && !$("talk").classList.contains("hidden")) return setTimeout(step,1500);
+    const [nx,ny]=randomFloor(key), t=Math.max(1.5, Math.hypot((nx-x)*1.78,ny-y)/7);   // about 7% of the room a second
+    d.classList.toggle("flip", facesLeft ? nx>x : nx<x); d.classList.add("moving"); d.style.transition=`left ${t}s linear,top ${t}s linear,width ${t}s linear`;
+    d.style.left=nx+"%"; d.style.top=ny+"%"; d.style.width=w*scaleAt(ny)+"%"; x=nx; y=ny;
+    setTimeout(()=>{ d.classList.remove("moving"); setTimeout(step, 1500+Math.random()*3000); }, t*1000); };
+  setTimeout(step, 1200); }
 
-// ---- falling snow (Christmas, outdoors) and fireworks (Thanksgiving, outdoors at night or in Timber Town) ----
+// ---- falling snow (Christmas: the four snowy places) and fireworks (Thanksgiving, outdoors at night or in Timber Town) ----
 const OUTDOOR = ["town","market","lagoon","jungle","treetop","toptree","launchpad","paint","garden","boatdrop","moonbase"];
+const SNOWY = ["town","market","lagoon","treetop"];
 let fxStop=null;
-function seasonFX(key){ fxStop&&fxStop(); fxStop=null; const ev=curEvent(); if(!OUTDOOR.includes(key)) return;
-  if(ev==="christmas") fxStop=snow(); if(ev==="thanksgiving" && (key==="town"||isNight())) fxStop=fireworks(); }
+function seasonFX(key){ fxStop&&fxStop(); fxStop=null; const ev=curEvent();
+  if(ev==="christmas" && SNOWY.includes(key)) fxStop=snow();
+  if(ev==="thanksgiving" && OUTDOOR.includes(key) && (key==="town"||isNight())) fxStop=fireworks(); }
 function fxCanvas(){ const c=document.createElement("canvas"); c.className="sfx"; c.width=1000; c.height=562; $("room").appendChild(c); return c; }
 function snow(){ const c=fxCanvas(), g=c.getContext("2d"), F=[...Array(120)].map(()=>({x:Math.random()*1000, y:Math.random()*562, r:1+Math.random()*2.5, v:20+Math.random()*30, p:Math.random()*6}));
   let on=true, last=performance.now();
@@ -117,12 +122,18 @@ function turkeyTalk(){ const D=evData();
     [[D.feast?"Gobble gobble!":"Thank you!", ()=>{ if(!D.feast){ D.feast=1; giveItem("apple_pie"); giveItem("cookies"); state.orbs+=50; refreshHUD(); save(); found("The Turkey shared the feast! (+50 orbs)","apple_pie"); } else closeTalk(); }],
      ["Fireworks now!", ()=>{ closeTalk(); if(!fxStop) fxStop=fireworks(); }]]); }
 
-// ---- Christmas: Santa's Grotto, one present a day ----
-const SANTA_GIFTS = [{orbs:50},{orbs:80},{item:"cookies"},{item:"fruit_seed"},{item:"tea_seed"},{item:"santa_hat", once:true}];
+// ---- Christmas: Santa strolls round Timber Town; in his grotto (the Tunnel) he gives one present a day ----
+const SANTA_GIFTS = [{orbs:50},{orbs:80},{item:"cookies"},{item:"fruit_seed"},{item:"tea_seed"}];
+const GROTTO_WAY = "My grotto is underground: go to <b>Lazy Lagoon</b>, into the <b>Cave</b>, then down to the <b>Tunnel</b>.";
 function santaTalk(){ const D=evData(); if(!invCount("santa_hat") && !D.hat){ D.hat=1; giveItem("santa_hat"); save(); found("Ho ho ho! Santa gave you a Santa Hat!","santa_hat"); return; }
+  openTalk("Santa", SNPC_SVG.santa, `Ho ho ho! Merry Christmas! ${GROTTO_WAY} There's a present waiting for you there ${D.day===today()?"again tomorrow":"today"}!`,
+    [["Merry Christmas!",closeTalk]]); }
+// the Santa painted in the Tunnel plate (rooms.js: act "santa")
+function grottoSanta(){ if(curEvent()!=="christmas") return toast("Santa is having a rest after Christmas. Come back in December!");
+  const D=evData();
   if(D.day===today()) return openTalk("Santa", SNPC_SVG.santa, "Ho ho ho! You've had your present today. Come back tomorrow for another!", [["Merry Christmas!",closeTalk]]);
-  openTalk("Santa", SNPC_SVG.santa, "Ho ho ho! Have you been good this year? Of course you have! Pick a present from my sack.",
-    [["Open a present!", ()=>{ D.day=today(); const g=pick(SANTA_GIFTS.filter(x=>!x.once));
+  openTalk("Santa", SNPC_SVG.santa, "Ho ho ho! Welcome to my grotto! Have you been good this year? Of course you have! Pick a present from my sack.",
+    [["Open a present!", ()=>{ D.day=today(); const g=pick(SANTA_GIFTS);
       if(g.item){ giveItem(g.item); save(); found("Santa gave you a present!",g.item); } else { state.orbs+=g.orbs; refreshHUD(); save(); found("Santa gave you a present!",null,g.orbs); } }],
      ["Merry Christmas!",closeTalk]]); }
 

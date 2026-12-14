@@ -3,7 +3,8 @@
 // Everything is drawn in code; sounds are synthesised (WebAudio) and follow the game's sound setting.
 const MG = (() => {
   const $id = id => document.getElementById(id);
-  let cur = null;            // running game: {id, stop()}
+  let cur = null;            // running game: {id, stop(), vs}
+  let netH = null;           // a game against another player: what to do with their moves
   let ac = null;             // shared AudioContext
   const audio = () => (ac = ac || new (window.AudioContext || window.webkitAudioContext)());
   function tone(freq, dur = .08, type = "sine", vol = .12, when = 0) {
@@ -37,6 +38,7 @@ const MG = (() => {
   function addTop(id, score) { const t = tops(id); t.push({ s: score, d: new Date().toLocaleDateString() });
     t.sort((a, b) => b.s - a.s); localStorage.setItem("gpw_top_" + id, JSON.stringify(t.slice(0, 5))); }
   function finish(id, head, line, orbs, score) {
+    if (cur && cur.vs && !cur.over) { cur.over = true; netH = null; netSend({ t: "gdone" }); }
     if (score !== undefined) addTop(id, score);
     state.orbs += orbs; refreshHUD(); save();
     const e = $id("mgend"); e.classList.remove("hidden");
@@ -124,28 +126,33 @@ const MG = (() => {
   // =====================================================================
   // ROCK, PAPER, SCISSORS vs the computer: first to 3 wins.
   // =====================================================================
-  function rps() {
-    const b = frame("ROCK, PAPER, SCISSORS", "mg-rps");
+  function rps(vs) {
+    const b = frame("ROCK, PAPER, SCISSORS", "mg-rps"), opp = vs ? vs.names[1 - vs.you] : "Computer";
     const HAND = { rock: "✊", paper: "✋", scissors: "✌️" }, BEATS = { rock: "scissors", paper: "rock", scissors: "paper" };
     b.innerHTML = `<div class="rps-banner" id="rpsban">Pick rock, paper or scissors!</div>
       <div class="rps-bar"><div class="rps-side"><b>YOU</b><div id="rpsme"></div></div>
         <div class="rps-btns">${Object.keys(HAND).map(k => `<button class="rps-btn" data-k="${k}" title="${k}">${HAND[k]}</button>`).join("")}</div>
-        <div class="rps-side"><b>COMPUTER</b><div id="rpscpu"></div></div></div>
+        <div class="rps-side"><b>${opp.toUpperCase()}</b><div id="rpscpu"></div></div></div>
       <div class="rps-stage"><div class="rps-hand me" id="rpsh1">✊</div><div class="rps-hand cpu" id="rpsh2">✊</div></div>`;
     let me = 0, cpu = 0, busy = false, gone = false;
     const lights = (id, n) => { $id(id).innerHTML = [0, 1, 2].map(i => `<span class="rps-light${i < n ? " on" : ""}"></span>`).join(""); };
     lights("rpsme", 0); lights("rpscpu", 0);
-    b.querySelectorAll(".rps-btn").forEach(btn => btn.onclick = () => {
-      if (busy || gone) return; busy = true; const mine = btn.dataset.k, theirs = Object.keys(HAND)[Math.floor(Math.random() * 3)];
+    const play = (mine, theirs) => {
       const h1 = $id("rpsh1"), h2 = $id("rpsh2"); h1.textContent = h2.textContent = "✊"; h1.className = "rps-hand me shake"; h2.className = "rps-hand cpu shake";
       $id("rpsban").textContent = "Rock... paper... scissors..."; [0, 1, 2].forEach(i => tone(330 + i * 60, .07, "square", .06, i * .27));
       setTimeout(() => { if (gone) return; h1.className = "rps-hand me"; h2.className = "rps-hand cpu"; h1.textContent = HAND[mine]; h2.textContent = HAND[theirs];
         if (mine === theirs) { $id("rpsban").textContent = `Draw! Both picked ${mine}.`; tone(400, .1); }
         else if (BEATS[mine] === theirs) { me++; $id("rpsban").textContent = `You win with ${mine}!`; h1.classList.add("win"); tone(660, .1, "triangle"); tone(990, .12, "triangle", .1, .1); }
-        else { cpu++; $id("rpsban").textContent = `Computer wins with ${theirs}`; h2.classList.add("win"); tone(220, .18, "sawtooth", .08); }
+        else { cpu++; $id("rpsban").textContent = `${opp} wins with ${theirs}`; h2.classList.add("win"); tone(220, .18, "sawtooth", .08); }
         lights("rpsme", me); lights("rpscpu", cpu); busy = false;
-        if (me === 3 || cpu === 3) { gone = true; setTimeout(() => finish("rps", me === 3 ? "You won the game!" : "The computer won this time",
-          `Final score ${me} - ${cpu}.`, me === 3 ? 15 : 2), 700); } }, 850); });
+        if (me === 3 || cpu === 3) { gone = true; setTimeout(() => finish("rps", me === 3 ? "You won the game!" : vs ? `${opp} won this time` : "The computer won this time",
+          `Final score ${me} - ${cpu}.`, me === 3 ? 15 : 2), 700); } }, 850); };
+    // against a player: your pick goes to the server, which shows both once you've both picked
+    if (vs) netH = m => { if (m.picks && !gone) play(m.picks[vs.you], m.picks[1 - vs.you]); };
+    b.querySelectorAll(".rps-btn").forEach(btn => btn.onclick = () => {
+      if (busy || gone) return; busy = true; const mine = btn.dataset.k;
+      if (vs) { netSend({ t: "gmove", v: mine }); $id("rpsban").textContent = `You picked ${mine}. Waiting for ${opp}...`; }
+      else play(mine, Object.keys(HAND)[Math.floor(Math.random() * 3)]); });
     return () => { gone = true; };
   }
 
@@ -153,8 +160,11 @@ const MG = (() => {
   // CONKERS vs the computer: stop the sliding marker in the green to strike hard.
   // Take turns until one conker breaks.
   // =====================================================================
-  function conkers() {
-    const W = 640, H = 330, L = 135, R = 27, PIV = [[250, 58], [392, 58]];
+  function conkers(vs) {
+    if (invCount("conker") < 1) { const b = frame("CONKERS", "mg-conkers");   // you play with your own conker
+      b.innerHTML = `<div class="mgneed"><img src="assets/npc/conker_floor.png${window.BUST || ""}" alt=""><p><b>You need a conker to play Conkers!</b></p>
+        <p>Pick one up off the floor at Tree Top, then come back to the Conkers stand.</p><button class="hbtn" onclick="MG.close()">OK</button></div>`; return () => {}; }
+    const W = 640, H = 330, L = 135, R = 27, PIV = [[250, 58], [392, 58]], opp = vs ? vs.names[1 - vs.you] : "Computer";
     const { c, g } = canvas(frame("CONKERS", "mg-conkers"), W, H);
     let hp = [100, 100], turn = 0, phase = "aim", mark = 0, mdir = 1, mspeed = 1.25, zone = .5, swing = null, msg = "Click or press space to strike!", msgT = 0, shake = [0, 0], rating = "", ratingT = 0, ended = false, wait = 0, fall = null;
     const newZone = () => { zone = rand(.2, .8); };
@@ -163,9 +173,12 @@ const MG = (() => {
       const d = a === 0 ? 1 : -1, [px, py] = PIV[a], [ox, oy] = PIV[1 - a], tx = ox, ty = oy + L;
       for (let ang = 0; Math.abs(ang) < 1.6; ang += d * .01) { const x = px + L * Math.sin(ang), y = py + L * Math.cos(ang); if (Math.hypot(x - tx, y - ty) <= R * 2) return ang; }
       return d * 1.0; }
-    function strike(a, power) { const back = a === 0 ? -.95 : .95; swing = { a, power, t: 0, back, hit: angleToHit(a), done: false }; phase = "swing"; }
+    function strike(a, power, dmg) { const back = a === 0 ? -.95 : .95; swing = { a, power, dmg, t: 0, back, hit: angleToHit(a), done: false }; phase = "swing"; }
     function act() { if (ended || phase !== "aim" || turn !== 0) return;
-      const power = Math.round(clamp(100 - Math.abs(mark - zone) * 230, 5, 100)); strike(0, power); }
+      const power = Math.round(clamp(100 - Math.abs(mark - zone) * 230, 5, 100)), dmg = Math.round(power * .34 + rand(0, 6));
+      strike(0, power, dmg); if (vs) netSend({ t: "gmove", power, dmg }); }
+    if (vs) { netH = m => { if (m.power !== undefined && !ended) strike(1, clamp(+m.power, 0, 100), clamp(+m.dmg, 0, 45)); };   // their strike
+      if (vs.you === 1) { turn = 1; phase = "wait"; wait = Infinity; msg = `${opp} strikes first...`; } }
     c.addEventListener("click", act); const key = e => { if (e.code === "Space") { e.preventDefault(); act(); } }; document.addEventListener("keydown", key);
     function rate(p) { return p >= 95 ? "Perfect!" : p >= 75 ? "Great!" : p >= 45 ? "Good!" : "Poor!"; }
     function conker(x, y, i, ang) { g.save(); g.translate(x, y); g.rotate(ang);
@@ -192,20 +205,21 @@ const MG = (() => {
       if (swing) { const s = swing; s.t += dt; const T1 = .35, T2 = .2, T3 = .35;
         if (s.t < T1) ang[s.a] = s.back * (s.t / T1);
         else if (s.t < T1 + T2) ang[s.a] = s.back + (s.hit - s.back) * ((s.t - T1) / T2);
-        else { if (!s.done) { s.done = true; const d = 1 - s.a, dmg = Math.round(s.power * .34 + rand(0, 6)); hp[d] -= dmg; shake[d] = .4;
+        else { if (!s.done) { s.done = true; const d = 1 - s.a, dmg = s.dmg ?? Math.round(s.power * .34 + rand(0, 6)); hp[d] -= dmg; shake[d] = .4;
             rating = rate(s.power) + "  " + s.power; ratingT = 1.3; tone(180 + s.power * 3, .09, "square", .12); tone(90, .15, "triangle", .14); }
           ang[s.a] = s.hit * (1 - Math.min(1, (s.t - T1 - T2) / T3));
           if (s.t > T1 + T2 + T3) { swing = null;
             if (hp[1 - s.a] <= 0) { ended = true; fall = { i: 1 - s.a, t: 0 }; const won = s.a === 0;
-              msg = won ? "The computer's conker broke!" : "Your conker broke!";
-              setTimeout(() => { if (won) state.conkerWins++; finish("conkers", won ? "You won Conkers!" : "The computer won Conkers",
-                won ? `Conker games won: ${state.conkerWins}` : "Better luck next time!", won ? 25 : 3); }, 1300); }
-            else if (s.a === 0) { turn = 1; phase = "wait"; wait = 1.1; msg = "Waiting for Computer..."; }
+              msg = won ? `${vs ? opp + "'s" : "The computer's"} conker broke!` : "Your conker broke!";
+              setTimeout(() => { if (won) state.conkerWins++; else { const k = state.inv.findIndex(x => x.id === "conker"); if (k >= 0) state.inv.splice(k, 1); }
+                finish("conkers", won ? "You won Conkers!" : `${vs ? opp : "The computer"} won Conkers`,
+                won ? `Conker games won: ${state.conkerWins}` : "Your conker broke! Pick up another one to play again.", won ? 25 : 3); }, 1300); }
+            else if (s.a === 0) { turn = 1; phase = "wait"; wait = vs ? Infinity : 1.1; msg = `Waiting for ${opp}...`; }
             else { turn = 0; phase = "aim"; newZone(); mspeed = Math.min(2.4, mspeed + .08); msg = "Your turn! Click or press space"; } } } }
       shake = shake.map(v => Math.max(0, v - dt));
       g.clearRect(0, 0, W, H);
       const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, "rgba(255,244,214,.93)"); bg.addColorStop(1, "rgba(222,190,130,.93)"); g.fillStyle = bg; g.fillRect(0, 0, W, H);
-      hpbar(20, 0, "YOUR CONKER"); hpbar(W - 170, 1, "COMPUTER");
+      hpbar(20, 0, "YOUR CONKER"); hpbar(W - 170, 1, opp.toUpperCase());
       PIV.forEach(([px, py], i) => { if (fall && fall.i === i) return; const a = ang[i], x = px + L * Math.sin(a) + (shake[i] ? Math.sin(now * 80) * 4 : 0), y = py + L * Math.cos(a);
         g.strokeStyle = "#f4f0e2"; g.lineWidth = 2; g.beginPath(); g.moveTo(px, py); g.lineTo(x, y - R); g.stroke(); conker(x, y, i, a); hand(px, py, i ? -1 : 1); });
       if (fall) { fall.t += dt; const [px, py] = PIV[fall.i], y = py + L + fall.t * fall.t * 300;
@@ -392,7 +406,10 @@ const MG = (() => {
   const jigState = () => Object.assign({ i: 0, placed: [], found: [], out: [], carry: null }, JSON.parse(localStorage.getItem("gpw_jig") || "{}"));
 
   const GAMES = { fishing, rps, conkers, dance, hottomato, tomatocatch };
-  function open(id, ...a) { close(); closePanels(); cur = { id, stop: GAMES[id](...a) }; }
-  function close() { if (cur) { cur.stop && cur.stop(); cur = null; } $id("mg").classList.add("hidden"); $id("mgbody").innerHTML = ""; }
-  return { open, close, has: id => id in GAMES, running: () => !!cur, jigState, JIG_PICS, SONGS, DIFFS };
+  function open(id, ...a) { close(); closePanels(); const vs = a[0] && a[0].names ? a[0] : null; cur = { id, vs, stop: null }; cur.stop = GAMES[id](...a); }
+  function close() { if (cur) { if (cur.vs && !cur.over) netSend({ t: "gquit" }); netH = null; cur.stop && cur.stop(); cur = null; } $id("mg").classList.add("hidden"); $id("mgbody").innerHTML = ""; }
+  // the other player's moves, and the game ending early (they closed it or left the room)
+  const netMove = m => netH && netH(m);
+  function netEnd(m) { if (!cur || !cur.vs || cur.over) return; finish(cur.id, `${m.by || "The other player"} left the game`, "No winner this time.", 0); }
+  return { open, close, has: id => id in GAMES, running: () => !!cur, jigState, JIG_PICS, SONGS, DIFFS, netMove, netEnd };
 })();

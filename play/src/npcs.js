@@ -148,12 +148,12 @@ function closeTalk(){ $("talk").classList.add("hidden"); }
 
 let npcs=[]; // live room characters for the 30 ms loop: {el, x, y, ...}
 function placeNPCs(key){ npcs=[]; clearTimeout(placeNPCs._t);
-  if(key==="town") placeGrandma(); if(key==="corridor") placeQuizRock(); if(key==="jigsaw"){ drawJigBoard(); orbFlower(ofStage(MG.jigState())); } if(key==="paint") muralEnter(); else muralLeave();
-  if(key==="tomatocave"){ [700,2600].forEach((ms,i)=>setTimeout(()=>{ if(state.room==="tomatocave") spawnMonster(i); },ms)); }
+  if(key==="town") placeGrandma(); if(key==="jigsaw"){ drawJigBoard(); orbFlower(ofStage(MG.jigState())); } if(key==="paint") muralEnter(); else muralLeave();
+  if(key==="tomatocave") drawMeter();
   if(key==="jungle"){ if(!state.conkerAt) state.conkerAt=Date.now()+60000; conkerCheck(); }
   placeStone(key); placePet(); }
 
-// ---- Grandma (cut out of the Timber Town picture): asks simple questions; three right in a row earns a Chest Key ----
+// ---- Grandma (cut out of the Timber Town picture): asks a simple question in a bubble; type the right answer in the chat for a Chest Key ----
 const GRAN_BOX=[579.2,333.3,645.8,424.5]; // view coords of assets/npc/grandma.png
 const QUIZ = [ // [question, right answer, wrong, wrong]
  ["What is the name of the owl who hides all over the world?","Pepe","Hooty","Ollie"],
@@ -187,41 +187,36 @@ const QUIZ = [ // [question, right answer, wrong, wrong]
  ["What is 10 - 4?","6","5","7"],
  ["Which season comes after winter?","Spring","Summer","Autumn"]];
 const GRAN_HI=["Come here, dearie! Answer me this:","Ooh, a visitor! Here's one for you:","Let's see how clever you are, sweetie:","I've got another one, dear:"];
-const granFace=()=>`<img src="assets/npc/grandma.png${BUST}" alt="">`;
 function placeGrandma(){ const [x1,y1,x2,y2]=GRAN_BOX, d=document.createElement("div"); d.className="gran";
   d.style.cssText=`left:${x1/10}%;top:${y1/5.625}%;width:${(x2-x1)/10}%;height:${(y2-y1)/5.625}%`;
   d.innerHTML=`<img src="assets/npc/grandma.png${BUST}" alt="Grandma"><span class="tip">Grandma</span>`;
-  d.onclick=ev=>{ ev.stopPropagation(); d.classList.remove("hop"); void d.offsetWidth; d.classList.add("hop"); quizWho="gran"; askGran(); };
+  d.onclick=ev=>{ ev.stopPropagation(); d.classList.remove("hop"); void d.offsetWidth; d.classList.add("hop"); askQuiz("gran", d); };
   $("npcs").appendChild(d); npcs.push({el:d, feet:y2/5.625-1.5}); }
 
-// three right answers in a row and she gives you a Chest Key (it opens the treasure chest in the Corridor).
-// The talking rock beside the Corridor chest asks the same questions, as in the original ("Answer all the questions
-// the rock has and you'll get a key to unlock it!").
-const ROCK_BOX=[318,282,402,345];
-const rockFace=()=>`<svg viewBox="0 0 100 80"><path d="M8 70Q2 30 30 14t56 8 8 48z" fill="#8d8a7e" stroke="#4a483f" stroke-width="3"/><g fill="#fff" stroke="#333" stroke-width="2"><ellipse cx="38" cy="38" rx="9" ry="10"/><ellipse cx="64" cy="38" rx="9" ry="10"/></g><g fill="#222"><circle cx="40" cy="40" r="4"/><circle cx="62" cy="40" r="4"/></g><path d="M38 58q13 8 26 0" fill="none" stroke="#333" stroke-width="3" stroke-linecap="round"/><path d="M28 26q10-6 20-2M54 24q10-4 20 2" stroke="#4a483f" stroke-width="3" fill="none" stroke-linecap="round"/></svg>`;
-const QUIZ_WHO={gran:{name:"Grandma", face:granFace, hi:GRAN_HI, dear:"dearie", bye:"Bye, Grandma!", thanks:"Thank you, Grandma!", got:"Grandma gave you a key!"},
-  rock:{name:"The Talking Rock", face:rockFace, hi:["Rumble rumble! Want to open this chest?","Grrr... a visitor! Want what's in the chest?"], dear:"young one", bye:"Bye, Rock!", thanks:"Thank you, Rock!", got:"The rock gave you a key!"}};
-let granN=0, quizWho="gran";
-function placeQuizRock(){ const [x1,y1,x2,y2]=ROCK_BOX, d=document.createElement("div"); d.className="qrock";
-  d.style.cssText=`left:${x1/10}%;top:${y1/5.625}%;width:${(x2-x1)/10}%;height:${(y2-y1)/5.625}%`;
-  d.innerHTML=`<i class="eyes"><b></b><b></b></i><span class="tip">The Talking Rock: answer its questions for a key!</span>`;
-  d.onclick=ev=>{ ev.stopPropagation(); quizWho="rock"; granN=0; askGran(); }; $("npcs").appendChild(d); }
-function askGran(){ const W=QUIZ_WHO[quizWho]; let left=QUIZ.map((q,i)=>i).filter(i=>!state.quizDone.has(i));
-  if(left.length<3){ state.quizDone.clear(); left=QUIZ.map((q,i)=>i); }
-  const qi=left[Math.floor(Math.random()*left.length)], [q,...ans]=QUIZ[qi], right=ans[0], opts=[...ans].sort(()=>Math.random()-.5);
-  const intro = granN ? `Question ${granN+1} of 3:` : `${pick(W.hi)} Answer three of my questions in a row and I'll give you a <b>key</b>!<br>Question 1 of 3:`;
-  const T=()=>$("talk").querySelector(".txt"), next=(btns)=>setTimeout(()=>{ if($("talk").classList.contains("hidden")) return;
-      const ch=$("talk").querySelector(".ch"); ch.innerHTML=""; for(const [l,f] of btns){ const nb=document.createElement("button"); nb.textContent=l; nb.onclick=f; ch.appendChild(nb); } },900);
-  openTalk(W.name, W.face(), `${intro}<br><b>${q}</b>`, opts.map(a=>[a, b=>{
-    [...b.parentElement.children].forEach(x=>{ x.disabled=true; if(x.textContent===right) x.classList.add("ok"); });
-    if(a===right){ state.quizDone.add(qi); granN++;
-      if(granN>=3){ granN=0; giveItem("chest_key"); save();
-        T().innerHTML=`<b>${q}</b><br>That's right! Three in a row, clever sausage! Here's a <b>Chest Key</b>. It opens a treasure chest: the one in the <b>Corridor</b>, or the lost one in the <b>Cave</b>.`;
-        found(W.got,"chest_key"); next([[W.thanks,closeTalk]]); }
-      else { T().innerHTML=`<b>${q}</b><br>That's right, ${W.dear}! ${3-granN} more to go.`; next([["Next question!",askGran],[W.bye,()=>{ granN=0; closeTalk(); }]]); } }
-    else { b.classList.add("no"); granN=0; T().innerHTML=`<b>${q}</b><br>Oh dear, not quite! It's <b>${right}</b>. We'll have to start again from question 1.`;
-      next([["Try again",askGran],[W.bye,closeTalk]]); } }])); }
-
+// Grandma asks ONE question in a speech bubble, as in the original: you type the answer in the
+// chat and she replies in a bubble. A right answer earns a Chest Key (it opens the chest in the Corridor or the Cave).
+const QUIZ_WHO={gran:{hi:GRAN_HI, right:["That's right, dearie! Clever sausage!","Well done, sweetie!"], wrong:"Oh dear, not quite!", got:"Grandma gave you a key!"}};
+let quizAsk=null;   // the question waiting for an answer in the chat: {who, qi, el, room}
+// a speech bubble over an NPC, like the players' chat bubbles
+function npcSay(el, text, secs=6){ let b=el.querySelector(".nbub"); if(!b){ b=document.createElement("div"); b.className="nbub"; el.appendChild(b); }
+  b.textContent=text; b.classList.add("show"); clearTimeout(b._h); b._h=setTimeout(()=>b.classList.remove("show"), secs*1000); }
+function askQuiz(who, el){ const W=QUIZ_WHO[who];
+  if(quizAsk && quizAsk.el===el && quizAsk.room===state.room) return npcSay(el, QUIZ[quizAsk.qi][0]+" (Type your answer in the chat!)", 20);
+  let left=QUIZ.map((q,i)=>i).filter(i=>!state.quizDone.has(i)); if(!left.length){ state.quizDone.clear(); left=QUIZ.map((q,i)=>i); }
+  const qi=pick(left); quizAsk={who, qi, el, room:state.room};
+  npcSay(el, `${pick(W.hi)} ${QUIZ[qi][0]} (Type your answer in the chat!)`, 20); }
+// typed answers: case, punctuation, "the/a" and spaces don't matter; numbers may be written as words; the first
+// main word is enough ("bee" for The Bee Costume, "tomato" for The Tomato Cave)
+const NUMW={zero:0,one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,eleven:11,twelve:12,twenty:20,"twentyfour":24,sixty:60,hundred:100,"twohundred":200};
+const ansNorm=t=>t.toLowerCase().replace(/[^a-z0-9 ]/g," ").replace(/\b(the|a|an|its|it s|is)\b/g," ").replace(/\s+/g,"");
+function quizRight(said, right){ const s=ansNorm(said), r=ansNorm(right);
+  if(/^\d+$/.test(r)) return (s.match(/\d+/g)||[]).includes(r) || Object.entries(NUMW).some(([w,n])=>String(n)===r && s.includes(w) && !s.includes(w+"ty"));
+  const key=ansNorm(right.replace(/^(the|a|an)\s+/i,"").split(/\s+/)[0]); return s.includes(key); }
+function quizHear(said){ const Q=quizAsk; if(!Q || Q.room!==state.room || !Q.el.isConnected) return; quizAsk=null;
+  const W=QUIZ_WHO[Q.who], right=QUIZ[Q.qi][1];
+  setTimeout(()=>{ if(quizRight(said, right)){ state.quizDone.add(Q.qi); giveItem("chest_key"); save();
+      npcSay(Q.el, `${pick(W.right)} Here's a Chest Key! It opens the chest in the Corridor, or the lost one in the Cave.`, 7); found(W.got,"chest_key"); }
+    else npcSay(Q.el, `${W.wrong} It's ${right.replace(/^The /,"the ")}. Click me for another question.`, 7); }, 700); }
 
 // ---- "You found an item!" box (as in the original): harvests, the chest, pet digging, golden stones ----
 function giveItem(id){ if(state.inv.length<200) state.inv.push({id}); else toast("Inventory full (200)!"); refreshHUD(); }
@@ -241,7 +236,7 @@ function openChest(){ const i=state.inv.findIndex(x=>x.id==="chest_key");
   else { const o=150+Math.floor(Math.random()*26)*10; state.orbs+=o; refreshHUD(); found("You opened the chest!",null,o); }
   save(); }
 
-// ---- golden clue stones: rarely one appears; it riddles where the next one is (never your Garden or House).
+// ---- golden clue stones: one turns up in the next room you enter (then a rest after each set); it riddles where the next one is (never your Garden or House).
 //      Find three and the last one holds a Chest Key. ----
 const RIDDLE = {
  town:"Where Grandma waits and the Disco treehouse stands tall, find the town at the heart of it all.",
@@ -255,28 +250,28 @@ const RIDDLE = {
  corridor:"A lone bulb glows over a treasure chest. The next stone is near it, so do your best.",
  boatdrop:"Where boats tumble down with a splash and a roar, the next golden stone sits on the shore.",
  jigsaw:"Where puzzle pieces fit together, the stone hides in the cavern, whatever the weather.",
- toptree:"Climb up high where the treetops sway, a golden stone is there today.",
+ toptree:"Where the moon shines on the falling stream, a golden stone is there to gleam.",
  treetop:"High in the branches where conkers are played, a golden stone shines in the shade.",
  launchpad:"Where rockets wait to zoom to the stars, look on the ground. It isn't far!",
  moonbase:"Fly to the Moon where the astronauts stay, a golden stone glows by the base today.",
  alien:"On a strange planet far, far away, a golden stone waits for you to play.",
  hut:"Where friends meet up and parties start, find the hut that's full of heart."};
-const STONE_ODDS=0.12, STONE_REST=8*60000;
+const STONE_REST=8*60000;
 function randomFloor(room){ const W=ROOMS[room].walk; for(let i=0;i<200;i++){ const x=8+Math.random()*84, y=68+Math.random()*24; if(inPoly(x,y,W)) return [x,y]; } return nearestFloor(ROOMS[room],50,85); }
 function placeStone(key){ const S=state.stone;
-  if(!S && RIDDLE[key] && Date.now()>(state.stoneNext||0) && Math.random()<STONE_ODDS){ state.stone={room:key, n:0, at:randomFloor(key)}; save(); }
+  if(!S && RIDDLE[key] && Date.now()>(state.stoneNext||0)){ state.stone={room:key, n:0, at:randomFloor(key)}; save(); }
   if(!state.stone || state.stone.room!==key) return;
   const [x,y]=state.stone.at, d=document.createElement("div"); d.className="stone";
   d.style.cssText=`left:${x}%;top:${y}%;width:${5.6*scaleAt(y)}%`;
   d.innerHTML=`<img src="assets/npc/stone.png${BUST}" alt="Golden stone"><span class="tip">A golden stone...</span>`;
   d.onclick=ev=>{ ev.stopPropagation(); clickStone(d); }; $("npcs").appendChild(d); }
-function clickStone(d){ const S=state.stone; S.n++; stat("stones"); d.classList.add("gone"); setTimeout(()=>d.remove(),600);
-  const face=`<img src="assets/npc/stone.png${BUST}" alt="">`;
+function clickStone(d){ if(d.classList.contains("gone")) return; const S=state.stone; S.n++; stat("stones"); d.classList.add("gone");
+  const talk=(t,secs)=>{ npcSay(d,t,secs); setTimeout(()=>d.remove(), secs*1000+300); };   // the stone fades; its words stay a while
   if(S.n>=3){ state.stone=null; state.stoneNext=Date.now()+STONE_REST; giveItem("chest_key"); save();
     found("The last golden stone held a key!","chest_key");
-    return openTalk("Golden Stone", face, "You found all three golden stones! Inside the last one was a <b>Chest Key</b>. It opens the treasure chest in the <b>Corridor</b>.", [["Hooray!",closeTalk]]); }
+    return talk("You found all three golden stones! Inside this one is a Chest Key. It opens the treasure chest in the Corridor.", 8); }
   const next=pick(Object.keys(RIDDLE).filter(k=>k!==S.room)); state.stone={room:next, n:S.n, at:randomFloor(next)}; save();
-  openTalk("Golden Stone", face, `The stone glows and whispers a riddle... <b>(${S.n}/3)</b><br><i>"${RIDDLE[next]}"</i>`, [["I'll find it!",closeTalk]]); }
+  talk(`(${S.n}/3) ${RIDDLE[next]}`, 14); }
 
 // ---- pets: walk one from My Stuff; it follows you around and digs for treasure ----
 const PET_COL = {pet_cat:["#f0a050","#ffe0b8"], pet_dog:["#c8925a","#f3e0c4"], pet_squirrel:["#b8642a","#f2c896"], pet_goldenlion:["#f2c13a","#fff0b8"],
@@ -375,45 +370,72 @@ let bbT0=0;
 function closeBusyBee(){ const got=playPay(bbT0); bbT0=0;
   circleWipe(()=>{ const o=$("bbov"); o.querySelectorAll("ruffle-player").forEach(p=>p.remove()); o.classList.add("hidden"); }, ()=>{ if(got) toast(`+${got} orbs for collecting honey in Busy Bee!`); }); }
 
-// ---- tomato monsters: they hop out of the Tomato Dungeon, wander, and chase you if you come close ----
-const TMON_SVG=`<svg viewBox="0 0 100 106"><defs><radialGradient id="tmg" cx="38%" cy="34%" r="70%"><stop offset="0" stop-color="#ff7a55"/><stop offset=".55" stop-color="#e2261a"/><stop offset="1" stop-color="#8c0e06"/></radialGradient></defs>
- <g class="fl"><rect x="33" y="80" width="8" height="17" rx="3.5" fill="#2f6b1e"/><ellipse cx="35" cy="98" rx="9" ry="4.5" fill="#22521a"/></g>
- <g class="fr"><rect x="59" y="80" width="8" height="17" rx="3.5" fill="#2f6b1e"/><ellipse cx="65" cy="98" rx="9" ry="4.5" fill="#22521a"/></g>
- <g class="arm al"><path d="M15 58q-11-3-13-14" fill="none" stroke="#2f6b1e" stroke-width="6" stroke-linecap="round"/></g>
- <g class="arm ar"><path d="M85 58q11-3 13-14" fill="none" stroke="#2f6b1e" stroke-width="6" stroke-linecap="round"/></g>
- <ellipse cx="50" cy="57" rx="37" ry="31" fill="url(#tmg)" stroke="#6e0d06" stroke-width="2"/>
- <path d="M30 32q-6 22 2 46M70 32q6 22-2 46" fill="none" stroke="#a5160b" stroke-width="1.5" opacity=".5"/>
- <ellipse cx="33" cy="40" rx="9" ry="4.5" fill="#fff" opacity=".35" transform="rotate(-25 33 40)"/>
- <path d="M50 30 40 22l7 1-3-9 7 6 3-9 2 9 7-6-2 9 8-2-9 9z" fill="#3c8a24" stroke="#1f4f12" stroke-width="1.2" stroke-linejoin="round"/>
- <path d="M51 19q2-9 9-10" fill="none" stroke="#3c8a24" stroke-width="3" stroke-linecap="round"/>
- <ellipse cx="38" cy="52" rx="8" ry="9" fill="#fff" stroke="#5a0a04" stroke-width="1.2"/><ellipse cx="62" cy="52" rx="8" ry="9" fill="#fff" stroke="#5a0a04" stroke-width="1.2"/>
- <circle cx="40.5" cy="54" r="3.8" fill="#111"/><circle cx="64.5" cy="54" r="3.8" fill="#111"/><circle cx="41.5" cy="52.6" r="1.2" fill="#fff"/><circle cx="65.5" cy="52.6" r="1.2" fill="#fff"/>
- <g class="brow" stroke="#4a0a04" stroke-width="4.5" stroke-linecap="round"><path d="M28 40l17 6M72 40l-17 6"/></g>
- <path d="M31 66q19 19 38 0q-19 7-38 0z" fill="#3a0503" stroke="#4a0a04" stroke-width="1.2"/>
- <path d="M34 67.5l3 5 3-4 3 5 3-4.6 3 5 3-4.6 3 5 3-4 3 5 2-5" fill="none" stroke="#fff" stroke-width="2.2" stroke-linejoin="round"/></svg>`;
-function spawnMonster(i){ const d=document.createElement("div"); d.className="tmon pop"; d.innerHTML=TMON_SVG+`<span class="tip">Tomato Monster! Click to squish it</span>`;
-  const m={el:d, mon:true, x:36.2, y:48, tx:30+i*25, ty:72, stunUntil:0, coolUntil:0};
+// ---- tomato monsters: when the meter bursts, mini tomato monsters hop out of the Tomato Dungeon, chase anyone close for
+//      a while (they grab a tomato back), then go home through the gate. They stay on the ground floor. ----
+// the original Tomato Monster, cut frame by frame from footage of the real game (1:17-1:27 of the reference video):
+// standing (front), walking towards you, walking away (back) and walking sideways (faces right; mirrored for left).
+// Each is a strip of frames that plays in a loop; the class d-idle/d-down/d-up/d-side on the element picks one.
+const TMON_N={idle:4,down:4,up:4,side:4};
+const tmonHTML=()=>`<div class="tms">${Object.entries(TMON_N).map(([k,n])=>`<img class="tm-${k}" src="assets/npc/tmon_${k}.png${window.BUST||""}" style="width:${n*100}%;--n:${n}" alt="">`).join("")}</div>`;
+// which strip fits a move of (dx,dy) in room % (y is squashed to screen proportions)
+const tmonDir=(dx,dy)=>Math.hypot(dx,dy*.5625)<.05 ? "idle" : Math.abs(dx)>Math.abs(dy*.5625)*1.1 ? "side" : dy>0 ? "down" : "up";
+function tmonSet(el,dir,left){ for(const k in TMON_N) el.classList.toggle("d-"+k, k===dir); el.classList.toggle("left", !!left); }
+function spawnMonster(i){ const d=document.createElement("div"); d.className="tmon pop d-idle"; d.innerHTML=tmonHTML()+`<span class="tip">Tomato Monster! Click to squish it</span>`;
+  const m={el:d, mon:true, x:36.2, y:48, tx:30+i*9, ty:72, stunUntil:0, coolUntil:0, until:Date.now()+28000+i*900};
   d.onclick=ev=>{ ev.stopPropagation(); if(Date.now()<m.stunUntil) return; m.stunUntil=Date.now()+2600; stat("monsters"); d.classList.remove("squash","pop"); void d.offsetWidth; d.classList.add("squash"); toast("SQUISH! The tomato monster is dizzy."); };
   d.addEventListener("animationend", e=>{ if(e.animationName==="tmPop"||e.animationName==="tmSquash") d.classList.remove("pop","squash"); });
   $("npcs").appendChild(d); npcs.push(m); }
 setInterval(()=>{ if(traveling||!state.room) return; const now=Date.now(), R=ROOMS[state.room];
   for(const n of npcs){ if(!n.el.isConnected) continue;
     if(!n.mon){ n.el.style.zIndex = state.y < n.feet ? 5 : 3; continue; } // Grandma: in front of you when you stand behind her
-    if(now<n.stunUntil){ continue; }
-    const pdx=state.x-n.x, pdy=state.y-n.y, pd=Math.hypot(pdx,pdy), chase=pd<20&&now>n.coolUntil&&!flying();
+    if(now<n.stunUntil){ tmonSet(n.el,"idle"); continue; }
+    const home=now>n.until, FL=R.zones ? R.zones[R.zones.length-1] : R.walk;   // monsters keep to the ground
+    if(home){ n.tx=36.2; n.ty=48; if(Math.hypot(n.x-36.2,n.y-48)<1){ n.el.remove(); continue; } }
+    const pdx=state.x-n.x, pdy=state.y-n.y, pd=Math.hypot(pdx,pdy), chase=!home&&pd<20&&now>n.coolUntil&&!flying()&&now>(state.giantUntil||0)&&inPoly(state.x,state.y,FL);
     n.el.classList.toggle("chase", chase);
     if(chase){ n.tx=state.x; n.ty=state.y; }
     const dx=n.tx-n.x, dy=n.ty-n.y, d=Math.hypot(dx,dy), sp=chase?.42:.22;
-    if(d<.6){ if(!chase){ do{ n.tx=10+Math.random()*80; n.ty=62+Math.random()*34; } while(!inPoly(n.tx,n.ty,R.walk)); } }
-    else { n.x+=dx/d*Math.min(d,sp); n.y+=dy/d*Math.min(d,sp); if(Math.abs(dx)>.2) n.el.classList.toggle("left", dx<0); }
+    if(d<.6){ if(!chase&&!home){ do{ n.tx=10+Math.random()*80; n.ty=62+Math.random()*34; } while(!inPoly(n.tx,n.ty,FL)); } }
+    else { n.x+=dx/d*Math.min(d,sp); n.y+=dy/d*Math.min(d,sp); }
+    tmonSet(n.el, d<.6?"idle":tmonDir(dx,dy), dx<0);
     if(chase && pd<3.2){ n.coolUntil=now+4000; monsterGotYou(n); }
-    const w=7*scaleAt(n.y); n.el.style.cssText=`left:${n.x}%;top:${n.y}%;width:${w}%;z-index:${n.y>state.y?5:3}`; } },30);
+    const w=6.4*scaleAt(n.y); n.el.style.cssText=`left:${n.x}%;top:${n.y}%;width:${w}%;z-index:${n.y>state.y?5:3}`; } },30);
 function monsterGotYou(n){ const i=state.inv.findIndex(x=>x.id==="tomato");
   if(i>=0){ state.inv.splice(i,1); state.orbs=Math.max(0,state.orbs-5); refreshHUD(); save(); }
   toast(i>=0?"SPLAT! A tomato monster got you and grabbed a tomato back (-5 orbs)!":"SPLAT! A tomato monster got you!");
   const a=Math.atan2(state.y-n.y, state.x-n.x), bx=state.x+Math.cos(a)*10, by=state.y+Math.sin(a)*10; // you stumble back
   if(inPoly(bx,by,ROOMS[state.room].walk)){ state.tx=bx; state.ty=by; }
-  do{ n.tx=10+Math.random()*80; n.ty=62+Math.random()*34; } while(!inPoly(n.tx,n.ty,ROOMS[state.room].walk)); }
+  const R=ROOMS[state.room], FL=R.zones ? R.zones[R.zones.length-1] : R.walk;
+  do{ n.tx=10+Math.random()*80; n.ty=62+Math.random()*34; } while(!inPoly(n.tx,n.ty,FL)); }
+
+// ---- the Tomato Cave meter: the thermometer by the dungeon gate. Every tomato stolen here fills it (shared by everyone in
+//      the cave through the server; alone offline). Full: the mini monsters come out and whoever stole the last tomato
+//      turns into a Tomato Monster for a while, as in the original (no picking; the monsters leave their own alone). ----
+const TMETER={n:0, max:12}, GIANT_MS=15000;
+function drawMeter(){ if(state.room!=="tomatocave") return; let d=document.querySelector(".tmeter");
+  if(!d){ d=document.createElement("div"); d.className="tmeter"; d.style.cssText=`left:${481/10}%;top:${96/5.625}%;width:${11/10}%;height:${88/5.625}%`;
+    d.innerHTML=`<i></i><span class="tip"></span>`; $("npcs").appendChild(d); }
+  const f=Math.min(1,TMETER.n/TMETER.max); d.querySelector("i").style.height=f*100+"%"; d.classList.toggle("hot", f>=.75);
+  d.querySelector(".tip").textContent=`Tomato meter ${TMETER.n}/${TMETER.max}: steal too many tomatoes and the monsters get out!`; }
+function meterSteal(){ if(NET.on && NET.me) return netSend({t:"steal"});   // the server counts for everyone and tells us
+  if(++TMETER.n>=TMETER.max){ TMETER.n=TMETER.max; drawMeter(); meterBurst(NET.me||state.name||"you", true); } else drawMeter(); }
+function netMeter(m){ TMETER.max=m.max; TMETER.n=m.n; drawMeter(); if(m.burst) meterBurst(m.burst, m.burst===NET.me); }
+function meterBurst(who, mine){ if(state.room!=="tomatocave") return; const d=document.querySelector(".tmeter"); d?.classList.add("burst");
+  toast(mine ? "Uh oh! One tomato too many... the monsters are out, and you've turned into a TOMATO MONSTER!" : `${who} stole one tomato too many! The tomato monsters are out!`);
+  for(let i=0;i<5;i++) setTimeout(()=>{ if(state.room==="tomatocave") spawnMonster(i); }, 700+i*450);
+  if(mine){ state.giantUntil=Date.now()+GIANT_MS; giantOn($("avatar")); } else { const r=NET.players.get(who); if(r) giantOn(r.el); }
+  setTimeout(()=>{ d?.classList.remove("burst"); TMETER.n=0; drawMeter(); }, 1600); }
+// a player turned Tomato Monster: the strip follows the way they walk (your own avatar is already mirrored when facing left)
+function giantOn(el){ let g=el.querySelector(":scope > .gtom"); if(!g){ g=document.createElement("div"); g.className="gtom d-idle"; g.innerHTML=tmonHTML(); el.appendChild(g); }
+  el.classList.remove("giant-off"); el.classList.add("giant"); clearTimeout(el._gt); clearInterval(el._gw);
+  let px=parseFloat(el.style.left), py=parseFloat(el.style.top), still=0;
+  el._gw=setInterval(()=>{ const x=parseFloat(el.style.left), y=parseFloat(el.style.top), dx=x-px, dy=y-py; px=x; py=y;
+    if(!(Math.hypot(dx,dy)>=.05)){ if(++still>3) tmonSet(g,"idle"); return; } still=0;
+    tmonSet(g, tmonDir(dx,dy), el.id!=="avatar" && dx<0); }, 90);
+  el._gt=setTimeout(()=>{ el.classList.add("giant-off"); setTimeout(()=>{ el.classList.remove("giant","giant-off"); clearInterval(el._gw); }, 650); }, GIANT_MS); }
+// a door in the Tomato Cave: in you go, and out of a random other door
+function tomatoDoor(e){ const R=ROOMS[state.room], t=pick(R.exits.filter(x=>x.act==="tdoor"&&x!==e)), f=$("fade");
+  f.classList.add("on"); setTimeout(()=>{ const [x,y]=exitSpot(t); state.x=state.tx=x; state.y=state.ty=y; f.classList.remove("on"); }, 380); }
 
 // ---- the Jigsaw board on the Jigsaw Cavern wall: shows the picture you're putting together, the empty places dark ----
 function drawJigBoard(){ document.querySelector(".jigboard")?.remove(); if(state.room!=="jigsaw") return;

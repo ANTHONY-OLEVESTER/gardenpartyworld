@@ -239,6 +239,8 @@ window.attachEvent("onload", correctPNG);
 						<a href="signup.html" class="lightwindow page-options" style="color:white" params="lightwindow_type=external,lightwindow_top=355,lightwindow_width=680,lightwindow_height=420,lightwindow_title='VIG membership',lightwindow_title_image='/images/home/php_paneltitle_membership.png'" ><img border="0" src="site-assets/images/home/GP_home_button_membership1.png" onmouseover="swapImage(this, 'site-assets/images/home/GP_home_button_membership2.png')" onmouseout="swapImage(this, 'site-assets/images/home/GP_home_button_membership1.png')"  alt=''/></a>
 						&nbsp;
 						<a href="parents.html" class="lightwindow page-options" style="color:white" params="lightwindow_type=external,lightwindow_top=355,lightwindow_width=680,lightwindow_height=420,lightwindow_title='Parents&#39; Patch',lightwindow_title_image='/images/home/php_paneltitle_parents.png'" ><img border="0" src="site-assets/images/home/GP_home_button_parents1.png" onmouseover="swapImage(this, 'site-assets/images/home/GP_home_button_parents2.png')" onmouseout="swapImage(this, 'site-assets/images/home/GP_home_button_parents1.png')"  alt=''/></a>
+						<span id="logoutwrap" style="display:none">&nbsp;
+						<a href="#" id="logoutbtn" style="color:white" onclick="gameLogout(); return false;"><img border="0" src="site-assets/images/home/GP_home_button_logout1.png" onmouseover="swapImage(this, 'site-assets/images/home/GP_home_button_logout2.png')" onmouseout="swapImage(this, 'site-assets/images/home/GP_home_button_logout1.png')" alt='Log out' /></a></span>
 					</td>
 				</tr>
 
@@ -287,6 +289,10 @@ window.attachEvent("onload", correctPNG);
 window.openFlashObject = function(){};
 window.openGameBox = function(){};
 window.openRegistrationBox = function(){};
+// Log out (shown while you're signed in to the game): asks first, then the game saves you to the server and forgets this browser
+function gameWin(){ const f = document.querySelector("#flashContent iframe, iframe"); try { return f && f.contentWindow && f.contentWindow.gameWho ? f.contentWindow : null; } catch (e) { return null; } }
+function gameLogout(){ const w = gameWin(), who = w && w.gameWho(); if (!who) return; if (confirm("Log out of " + who + "?")) w.netLogout(); }
+setInterval(function(){ const w = gameWin(), el = document.getElementById("logoutwrap"); if (el) el.style.display = w && w.gameWho() ? "" : "none"; }, 1000);
 // the whole site scales with the window, sized by its game box: at 1x the page needs 860x750 (logo, box, Account/Parents row),
 // so it zooms to fill the window with that and the game is as big as it can be. Same layout maths as the original onsize, in zoomed px.
 onsize = function(){

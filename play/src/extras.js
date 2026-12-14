@@ -8,10 +8,10 @@ const TIPS = {paint:"Colouring in the Painting Game will earn you orbs.",
   jigsaw:"Every jigsaw piece you put in the wall makes the Orb Flower grow. At 9 it opens!",
   disco:"Dance on the dance floor to win orbs. Perfect! moves count for Mole's Perfect Poise quest.",
   garden:"Plant seeds and water them. A thirsty plant shows a water drop.",
-  tomatocave:"Pick the tomatoes, but watch out for the tomato monsters! Click one to squish it.",
+  tomatocave:"Every tomato stolen here fills the meter by the gate. When it's full, the tomato monsters get out! The doors take you around the cave.",
   alfs_shop:"Click Alf's shelves to buy seeds. The Special shelf has this week's bargains, and Sell buys back things you don't need.",
-  corridor:"Answer the Talking Rock's three questions in a row to win a Chest Key.",
-  town:"Grandma by the fountain asks questions too. Three right answers win a Chest Key!",
+  corridor:"The treasure chest needs a Chest Key. Grandma in Timber Town gives one, and so do three golden stones.",
+  town:"Click Grandma by the fountain: type the right answer to her question in the chat and she'll give you a Chest Key!",
   house:"Use the toolbar to move, turn and decorate. Click a stove, blender, coffee machine or kettle to cook!",
   cave:"There's a lost treasure chest in here. You need a Chest Key to open it."};
 const tipSeen = new Set();
